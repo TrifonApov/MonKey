@@ -102,6 +102,10 @@ function showAccountCreateModal(createUrl, currencies) {
     }
   });
 
+  modalElement.addEventListener('shown.bs.modal', () => {
+    modalElement.querySelector('#account-name').focus();
+  }, { once: true });
+
   modalElement.addEventListener('hidden.bs.modal', () => modalElement.remove(), { once: true });
   document.body.append(modalElement);
   bootstrap.Modal.getOrCreateInstance(modalElement).show();
