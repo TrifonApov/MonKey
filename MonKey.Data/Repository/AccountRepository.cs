@@ -31,6 +31,14 @@
                 .ToArrayAsync();
         }
 
+        public async Task<Account?> GetAccountDetailsById(Guid accountId)
+        {
+            return await DbContext.Accounts
+                .AsNoTracking()
+                .Include(a => a.Currency)
+                .FirstOrDefaultAsync(a => a.Id == accountId);
+        }
+
         public async Task<bool> CreateAccountAsync(Account account)
         {
             await DbContext.Accounts.AddAsync(account);

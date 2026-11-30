@@ -10,6 +10,8 @@
 
         Task<IEnumerable<CurrencyDto>> GetAllCurrenciesAsync();
 
+        Task<AllAccountDto?> GetAccountDetailsById(Guid accountId);
+
         Task CreateAccountAsync(CreateAccountDto accountDto);
     }
 }

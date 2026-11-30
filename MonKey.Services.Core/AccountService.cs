@@ -33,6 +33,22 @@
             return allAccountDtos;
         }
 
+        public async Task<AllAccountDto?> GetAccountDetailsById(Guid accountId)
+        {
+            Account? userAccount = await accountRepository
+                .GetAccountDetailsById(accountId);
+
+            if (userAccount == null)
+            {
+                return null;
+            }
+
+            AllAccountDto accountDtos = mapper
+                .Map<AllAccountDto>(userAccount);
+
+            return accountDtos;
+        }
+
         public async Task CreateAccountAsync(CreateAccountDto accountDto)
         {
             Account account = mapper.Map<Account>(accountDto);

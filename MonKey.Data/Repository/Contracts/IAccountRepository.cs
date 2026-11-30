@@ -8,6 +8,8 @@
 
         Task<IEnumerable<Currency>> GetAllCurrenciesOrderByNameAsync();
 
+        Task<Account?> GetAccountDetailsById(Guid accountId);
+
         Task<bool> CreateAccountAsync(Account account);
     }
 }

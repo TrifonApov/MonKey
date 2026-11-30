@@ -87,6 +87,44 @@
             return Ok(new { redirectUrl = Url.Action(nameof(Index)) });
         }
 
+        [HttpGet]
+        public async Task<IActionResult> Details(Guid accountId)
+        {
+            if (accountId == Guid.Empty)
+            {
+                return BadRequest();
+            }
+
+            AllAccountDto? accountDto = await accountService
+                .GetAccountDetailsById(accountId);
+
+            if (accountDto == null)
+            {
+                return NotFound();
+            }
+
+            AccountFormViewModel accountViewModel = mapper
+                .Map<AccountFormViewModel>(accountDto);
+
+            return View(accountViewModel);
+        }
+
+
+        //public async Task<IActionResult> Edit(Guid accountId)
+        //{
+        //    if (accountId == Guid.Empty)
+        //    {
+        //        return BadRequest();
+        //    }
+
+
+
+        //    IEnumerable<CurrencyViewModel> currencies = await GetAllCurrenciesAsync();
+
+
+        //}
+
+        [HttpGet]
         private async Task<IEnumerable<CurrencyViewModel>> GetAllCurrenciesAsync()
         {
             IEnumerable<CurrencyDto> allCurrencies = await accountService.GetAllCurrenciesAsync();
