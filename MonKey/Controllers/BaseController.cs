@@ -15,7 +15,10 @@
 
         protected Guid? GetUserGuid()
         {
-            return Guid.Parse(GetUserId());
+            Guid userGuid = Guid.Parse(GetUserId() 
+                                       ?? throw new InvalidOperationException("The authenticated user has no identifier."));
+
+            return userGuid;
         }
     }
 }

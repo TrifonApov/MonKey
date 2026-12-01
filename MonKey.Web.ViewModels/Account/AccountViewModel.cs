@@ -1,10 +1,9 @@
-﻿namespace MonKey.Services.Models.Account
+﻿namespace MonKey.Web.ViewModels.Account
 {
-    using AutoMapper;
-    using AutoMapping;
-    using MonKey.Data.Models;
+    using Services.AutoMapping;
+    using Services.Models.Account;
 
-    public class AllAccountDto : IMapFrom<Account>, IMapTo<Account>
+    public class AccountViewModel : IMapFrom<AccountDto>
     {
         public Guid Id { get; set; }
 

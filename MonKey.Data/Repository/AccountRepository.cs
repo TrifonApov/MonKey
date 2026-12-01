@@ -39,6 +39,41 @@
                 .FirstOrDefaultAsync(a => a.Id == accountId);
         }
 
+        public async Task<bool> UpdateAccountAsync(Account account)
+        {
+            Account accountToUpdate = new()
+            {
+                Id = account.Id,
+                Name = account.Name,
+                Balance = account.Balance,
+                Description = account.Description,
+                CurrencyId = account.CurrencyId,
+                OwnerId = account.OwnerId
+            };
+
+            DbContext.Accounts.Update(accountToUpdate);
+            bool updateResult = await SaveChangesAsync() == 1;
+
+            return updateResult;
+        }
+            
+        public async Task<bool> DeleteAccountAsync(Guid accountId)
+        {
+            var account = await GetAccountDetailsById(accountId);
+            if (account == null)
+                return false;
+
+            DbContext.Accounts.Remove(account);
+            bool deleteResult = await SaveChangesAsync() == 1;
+
+            return deleteResult;
+        }
+
+        public async Task<bool> AccountExistsAsync(Guid accountId)
+        {
+            return await DbContext.Accounts.AnyAsync(a => a.Id == accountId);
+        }
+
         public async Task<bool> CreateAccountAsync(Account account)
         {
             await DbContext.Accounts.AddAsync(account);

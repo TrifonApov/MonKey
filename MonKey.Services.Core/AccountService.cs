@@ -19,21 +19,21 @@
             this.mapper = mapper;
         }
 
-        public async Task<IEnumerable<AllAccountDto>> GetAllUserAccountsOrderByNameAsync(Guid userId)
+        public async Task<IEnumerable<AccountDto>> GetAllUserAccountsOrderByNameAsync(Guid userId)
         {
             IEnumerable<Account> userAccounts = await accountRepository
                 .GetAllUserAccountsOrderByNameAsync(userId);
 
 
-            IEnumerable<AllAccountDto> allAccountDtos = mapper
-                .Map<IEnumerable<AllAccountDto>>(userAccounts)
+            IEnumerable<AccountDto> allAccountDtos = mapper
+                .Map<IEnumerable<AccountDto>>(userAccounts)
                 .OrderBy(a => a.Name)
                 .ToArray();
 
             return allAccountDtos;
         }
 
-        public async Task<AllAccountDto?> GetAccountDetailsById(Guid accountId)
+        public async Task<AccountDto?> GetAccountDetailsById(Guid accountId)
         {
             Account? userAccount = await accountRepository
                 .GetAccountDetailsById(accountId);
@@ -43,8 +43,8 @@
                 return null;
             }
 
-            AllAccountDto accountDtos = mapper
-                .Map<AllAccountDto>(userAccount);
+            AccountDto accountDtos = mapper
+                .Map<AccountDto>(userAccount);
 
             return accountDtos;
         }
@@ -54,6 +54,37 @@
             Account account = mapper.Map<Account>(accountDto);
 
             bool result = await accountRepository.CreateAccountAsync(account);
+
+            if (!result)
+            {
+                throw new EntityPersistFailureException();
+            }
+        }
+
+        public async Task<bool> AccountExistsAsync(Guid accountId)
+        {
+            bool accountExistsAsync = await accountRepository
+                .AccountExistsAsync(accountId);
+
+            return accountExistsAsync;
+        }
+
+        public async Task UpdateAccountAsync(Guid accountId, CreateAccountDto accountDto)
+        {
+            Account? account = await accountRepository
+                .GetAccountDetailsById(accountId);
+
+            if (account == null)
+            {
+                throw new EntityNotFoundException();
+            }
+
+            account.Name = accountDto.Name;
+            account.Balance = accountDto.Balance;
+            account.Description = accountDto.Description;
+            
+            bool result = await accountRepository
+                .UpdateAccountAsync(account);
 
             if (!result)
             {

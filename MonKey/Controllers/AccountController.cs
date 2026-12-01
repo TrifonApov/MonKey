@@ -27,11 +27,11 @@
             Guid userId = GetUserGuid()
                           ?? throw new InvalidOperationException("The authenticated user has no identifier.");
 
-            IEnumerable<AllAccountDto> accounts = await accountService
+            IEnumerable<AccountDto> accounts = await accountService
                 .GetAllUserAccountsOrderByNameAsync(userId);
 
-            IEnumerable<AllAccountViewModel> allAccountViewModels = mapper
-                .Map<IEnumerable<AllAccountViewModel>>(accounts);
+            IEnumerable<AccountViewModel> allAccountViewModels = mapper
+                .Map<IEnumerable<AccountViewModel>>(accounts);
 
             return View(allAccountViewModels);
         }
@@ -77,7 +77,7 @@
 
                 await accountService.CreateAccountAsync(accountDto);
             }
-            catch (EntityPersistFailureException exception)
+            catch (EntityPersistFailureException)
             {
                 ModelState.AddModelError(string.Empty, CreateAccountFailureMessage);
                 return RedirectToAction(nameof(Create));
@@ -95,7 +95,7 @@
                 return BadRequest();
             }
 
-            AllAccountDto? accountDto = await accountService
+            AccountDto? accountDto = await accountService
                 .GetAccountDetailsById(accountId);
 
             if (accountDto == null)
@@ -108,21 +108,68 @@
 
             return View(accountViewModel);
         }
+        
+        [HttpGet]
+        public async Task<IActionResult> Edit(Guid accountId)
+        {
+            if (accountId == Guid.Empty)
+            {
+                return BadRequest();
+            }
 
+            AccountDto? accountDto = await accountService.GetAccountDetailsById(accountId);
 
-        //public async Task<IActionResult> Edit(Guid accountId)
-        //{
-        //    if (accountId == Guid.Empty)
-        //    {
-        //        return BadRequest();
-        //    }
+            if (accountDto == null)
+            {
+                return NotFound();
+            }
 
+            AccountFormViewModel accountViewModel = mapper
+                .Map<AccountFormViewModel>(accountDto);
 
+            return View(accountViewModel);
+        }
 
-        //    IEnumerable<CurrencyViewModel> currencies = await GetAllCurrenciesAsync();
+        [HttpPost]
+        public async Task<IActionResult> Edit(Guid accountId, AccountFormViewModel model)
+        {
+            if (accountId == Guid.Empty)
+            {
+                return BadRequest();
+            }
 
+            if (!await accountService.AccountExistsAsync(accountId))
+            {
+                return NotFound();
+            }
 
-        //}
+            if (!ModelState.IsValid)
+            {
+                return View(model);
+            }
+
+            try
+            {
+                CreateAccountDto accountDto = mapper
+                    .Map<CreateAccountDto>(model);
+
+                accountDto.OwnerId = (Guid)GetUserGuid()!;
+
+                await accountService.UpdateAccountAsync(accountId, accountDto);
+            }
+            catch (EntityPersistFailureException)
+            {
+                ModelState.AddModelError(string.Empty, UpdateAccountFailureMessage);
+                return View(model);
+            }
+            catch (EntityNotFoundException enfe)
+            {
+                ModelState.AddModelError(string.Empty, enfe.Message);
+                return View(model);
+            }
+
+            return RedirectToAction(nameof(Details), new { accountId = accountId });
+        }
 
         [HttpGet]
         private async Task<IEnumerable<CurrencyViewModel>> GetAllCurrenciesAsync()

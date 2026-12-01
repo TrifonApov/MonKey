@@ -7,7 +7,7 @@
     using Services.Models.Account;
     using static Data.Common.EntityValidation.Account;
 
-    public class AccountFormViewModel : IMapTo<CreateAccountDto>, IMapFrom<AllAccountDto>, IHaveCustomMappings
+    public class AccountFormViewModel : IMapTo<CreateAccountDto>, IMapFrom<AccountDto>, IHaveCustomMappings
     {
         public Guid? Id { get; set; }
 

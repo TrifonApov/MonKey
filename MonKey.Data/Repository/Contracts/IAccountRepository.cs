@@ -10,6 +10,12 @@
 
         Task<Account?> GetAccountDetailsById(Guid accountId);
 
+        Task<bool> UpdateAccountAsync(Account account);
+
+        Task<bool> DeleteAccountAsync(Guid accountId);
+
+        Task<bool> AccountExistsAsync(Guid accountId);
+
         Task<bool> CreateAccountAsync(Account account);
     }
 }

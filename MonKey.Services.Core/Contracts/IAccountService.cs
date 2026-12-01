@@ -6,12 +6,16 @@
 
     public interface IAccountService
     {
-        Task<IEnumerable<AllAccountDto>> GetAllUserAccountsOrderByNameAsync(Guid userId);
+        Task<IEnumerable<AccountDto>> GetAllUserAccountsOrderByNameAsync(Guid userId);
 
         Task<IEnumerable<CurrencyDto>> GetAllCurrenciesAsync();
 
-        Task<AllAccountDto?> GetAccountDetailsById(Guid accountId);
+        Task<AccountDto?> GetAccountDetailsById(Guid accountId);
 
         Task CreateAccountAsync(CreateAccountDto accountDto);
+
+        Task UpdateAccountAsync(Guid accountId, CreateAccountDto accountDto);
+
+        Task<bool> AccountExistsAsync(Guid accountId);
     }
 }

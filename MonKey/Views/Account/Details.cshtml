@@ -25,7 +25,7 @@
         <p class="account-balance">@Model.Balance.ToString("N2") @Model.CurrencyCode</p>
         <p class="account-description">@(string.IsNullOrWhiteSpace(Model.Description) ? "No description" : Model.Description)</p>
         <div class="account-card-actions">
-            <a class="btn btn-outline-secondary" asp-controller="Account" asp-action="Edit" asp-route-id="@Model.Id">Edit</a>
+            <a class="btn btn-outline-secondary" asp-controller="Account" asp-action="Edit" asp-route-accountId="@Model.Id">Edit</a>
             <form class="account-delete-form" asp-controller="Account" asp-action="Delete" asp-route-id="@Model.Id" method="post">
                 <button class="btn btn-outline-danger" type="submit">Delete</button>
             </form>

@@ -24,7 +24,7 @@ namespace MonKey.Web
                                       throw new InvalidOperationException(
                                           "Connection string 'DefaultConnection' not found.");
             
-            AutoMapperConfig.RegisterMappings(typeof(AllAccountDto).Assembly, typeof(AllAccountViewModel).Assembly);
+            AutoMapperConfig.RegisterMappings(typeof(AccountDto).Assembly, typeof(AccountViewModel).Assembly);
 
             builder.Services.AddDbContext<MonkeyDbContext>(options =>
                 options.UseSqlServer(connectionString));

@@ -1,4 +1,4 @@
-@model IEnumerable<AllAccountViewModel>
+@model IEnumerable<AccountViewModel>
 
 @{
     ViewData["Title"] = "Your accounts";
@@ -31,12 +31,6 @@
                     </div>
                     <p class="account-balance">@account.Balance.ToString("N2") @account.CurrencyCode</p>
                     <p class="account-description">@(string.IsNullOrWhiteSpace(account.Description) ? "No description" : account.Description)</p>
-                    <div class="account-card-actions">
-                        <a class="btn btn-outline-secondary" asp-controller="Account" asp-action="Edit" asp-route-id="@account.Id">Edit</a>
-                        <form class="account-delete-form" asp-controller="Account" asp-action="Delete" asp-route-id="@account.Id" method="post">
-                            <button class="btn btn-outline-danger" type="submit">Delete</button>
-                        </form>
-                    </div>
                 </article>
             }
         </section>
