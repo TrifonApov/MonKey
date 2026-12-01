@@ -69,6 +69,25 @@
             return accountExistsAsync;
         }
 
+        public async Task DeleteAccountAsync(Guid accountId)
+        {
+            Account? account = await accountRepository
+                .GetAccountDetailsById(accountId);
+
+            if (account == null)
+            {
+                throw new EntityNotFoundException();
+            }
+
+            bool result = await accountRepository
+                .DeleteAccountAsync(accountId);
+
+            if (!result)
+            {
+                throw new EntityPersistFailureException();
+            }
+        }
+
         public async Task UpdateAccountAsync(Guid accountId, CreateAccountDto accountDto)
         {
             Account? account = await accountRepository
@@ -102,6 +121,5 @@
 
             return currencyDtos;
         }
-
     }
 }

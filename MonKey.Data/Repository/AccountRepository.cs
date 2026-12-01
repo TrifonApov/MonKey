@@ -48,7 +48,8 @@
                 Balance = account.Balance,
                 Description = account.Description,
                 CurrencyId = account.CurrencyId,
-                OwnerId = account.OwnerId
+                OwnerId = account.OwnerId,
+                IsDeleted = account.IsDeleted
             };
 
             DbContext.Accounts.Update(accountToUpdate);

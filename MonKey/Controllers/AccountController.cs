@@ -67,7 +67,7 @@
                 });
             }
 
-          
+
             try
             {
                 CreateAccountDto accountDto = mapper
@@ -83,7 +83,7 @@
                 return RedirectToAction(nameof(Create));
             }
             //TODO: Catch if the Account name is not unique and give the propper message
-            
+
             return Ok(new { redirectUrl = Url.Action(nameof(Index)) });
         }
 
@@ -108,7 +108,7 @@
 
             return View(accountViewModel);
         }
-        
+
         [HttpGet]
         public async Task<IActionResult> Edit(Guid accountId)
         {
@@ -169,6 +169,38 @@
             }
 
             return RedirectToAction(nameof(Details), new { accountId = accountId });
+        }
+
+        [HttpPost]
+        public async Task<IActionResult> Delete(Guid accountId)
+        {
+            if (accountId == Guid.Empty)
+            {
+                return BadRequest();
+            }
+
+            if (!await accountService.AccountExistsAsync(accountId))
+            {
+                return NotFound();
+            }
+
+            try
+            {
+                await accountService.DeleteAccountAsync(accountId);
+            }
+
+            catch (EntityPersistFailureException)
+            {
+                ModelState.AddModelError(string.Empty, UpdateAccountFailureMessage);
+                return View(nameof(Index));
+            }
+            catch (EntityNotFoundException enfe)
+            {
+                ModelState.AddModelError(string.Empty, enfe.Message);
+                return View(nameof(Index));
+            }
+
+            return RedirectToAction(nameof(Index));
         }
 
         [HttpGet]
