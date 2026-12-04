@@ -16,5 +16,7 @@
         public string CurrencyName { get; set; } = null!;
 
         public string CurrencyCode { get; set; } = null!;
+
+        public IEnumerable<AccountTransferViewModel> Transfers { get; set; } = [];
     }
 }

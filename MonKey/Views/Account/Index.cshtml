@@ -11,9 +11,12 @@
             <h1 id="accounts-title">Your accounts</h1>
             <p class="welcome-copy">A clear view of where your money is held.</p>
         </div>
-        <a class="account-create-button" asp-controller="Account" asp-action="Create" data-create-account aria-haspopup="dialog">
-            <span aria-hidden="true">＋</span> Create new account
-        </a>
+        <div class="account-page-actions">
+            <a class="account-transfer-button" asp-controller="Transaction" asp-action="Transfer" asp-route-returnTo="Accounts" data-create-transfer aria-haspopup="dialog">⇄ Transfer between accounts</a>
+            <a class="account-create-button" asp-controller="Account" asp-action="Create" data-create-account aria-haspopup="dialog">
+                <span aria-hidden="true">＋</span> Create new account
+            </a>
+        </div>
     </section>
 
     @if (Model.Any())
@@ -31,6 +34,30 @@
                     </div>
                     <p class="account-balance">@account.Balance.ToString("N2") @account.CurrencyCode</p>
                     <p class="account-description">@(string.IsNullOrWhiteSpace(account.Description) ? "No description" : account.Description)</p>
+                    <a class="account-transfer-link" asp-controller="Transaction" asp-action="Transfer" asp-route-sourceAccountId="@account.Id" asp-route-returnTo="Accounts" data-create-transfer aria-haspopup="dialog">Transfer from this account</a>
+                    @if (account.Transfers.Any())
+                    {
+                        <div class="account-transfer-history" aria-label="Recent transfers">
+                            @foreach (var transfer in account.Transfers)
+                            {
+                                <div class="account-transfer-history-row">
+                                    <span>@transfer.Description <small>@transfer.DateCreated.ToString("MMM d")</small></span>
+                                    <strong class="@(transfer.IsOutgoing ? "outgoing" : "incoming")">@(transfer.IsOutgoing ? "−" : "+")@transfer.Amount.ToString("N2") @transfer.CurrencyCode</strong>
+                                    <span class="account-transfer-actions">
+                                        @if (transfer.IsEditable)
+                                        {
+                                            <a asp-controller="Transaction" asp-action="EditTransfer" asp-route-transferId="@transfer.TransferId" asp-route-returnTo="Accounts" data-edit-transfer aria-label="Edit transfer">Edit</a>
+                                        }
+                                        <form asp-controller="Transaction" asp-action="DeleteTransfer" asp-route-transferId="@transfer.TransferId" method="post" data-delete-transfer>
+                                            @Html.AntiForgeryToken()
+                                            <input type="hidden" name="returnTo" value="Accounts" />
+                                            <button type="submit" aria-label="Delete transfer">Delete</button>
+                                        </form>
+                                    </span>
+                                </div>
+                            }
+                        </div>
+                    }
                 </article>
             }
         </section>
@@ -47,4 +74,7 @@
 </div>
 <template id="account-create-modal-template">
     <partial name="_CreateAccountModal" />
+</template>
+<template id="transfer-modal-template">
+    <partial name="~/Views/Transaction/_TransferModal.cshtml" />
 </template>

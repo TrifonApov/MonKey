@@ -24,6 +24,8 @@
         {
             public const string MoneyPrecisionType = "decimal(14,2)";
             public const string ExchangeRatePrecisionType = "decimal(18,8)";
+            public const int DescriptionNameMinLength = 5;
+            public const int DescriptionNameMaxLength = 200;
         }
 
         public static class Currency

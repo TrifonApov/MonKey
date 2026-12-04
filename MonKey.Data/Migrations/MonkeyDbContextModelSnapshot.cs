@@ -296,6 +296,68 @@ namespace MonKey.Data.Migrations
                         {
                             t.HasComment("The Category of the Transaction Performed");
                         });
+
+                    b.HasData(
+                        new
+                        {
+                            Id = new Guid("f219c4b8-3df0-4d40-9b33-7df39b3eaf01"),
+                            IconUrl = "",
+                            Name = "Salary"
+                        },
+                        new
+                        {
+                            Id = new Guid("f219c4b8-3df0-4d40-9b33-7df39b3eaf02"),
+                            IconUrl = "",
+                            Name = "Food"
+                        },
+                        new
+                        {
+                            Id = new Guid("f219c4b8-3df0-4d40-9b33-7df39b3eaf03"),
+                            IconUrl = "",
+                            Name = "Housing"
+                        },
+                        new
+                        {
+                            Id = new Guid("f219c4b8-3df0-4d40-9b33-7df39b3eaf04"),
+                            IconUrl = "",
+                            Name = "Transport"
+                        },
+                        new
+                        {
+                            Id = new Guid("f219c4b8-3df0-4d40-9b33-7df39b3eaf05"),
+                            IconUrl = "",
+                            Name = "Utilities"
+                        },
+                        new
+                        {
+                            Id = new Guid("f219c4b8-3df0-4d40-9b33-7df39b3eaf06"),
+                            IconUrl = "",
+                            Name = "Healthcare"
+                        },
+                        new
+                        {
+                            Id = new Guid("f219c4b8-3df0-4d40-9b33-7df39b3eaf07"),
+                            IconUrl = "",
+                            Name = "Shopping"
+                        },
+                        new
+                        {
+                            Id = new Guid("f219c4b8-3df0-4d40-9b33-7df39b3eaf08"),
+                            IconUrl = "",
+                            Name = "Leisure"
+                        },
+                        new
+                        {
+                            Id = new Guid("f219c4b8-3df0-4d40-9b33-7df39b3eaf09"),
+                            IconUrl = "",
+                            Name = "Education"
+                        },
+                        new
+                        {
+                            Id = new Guid("f219c4b8-3df0-4d40-9b33-7df39b3eaf10"),
+                            IconUrl = "",
+                            Name = "Other"
+                        });
                 });
 
             modelBuilder.Entity("MonKey.Data.Models.Currency", b =>
@@ -381,6 +443,11 @@ namespace MonKey.Data.Migrations
                     b.Property<DateTime>("DateModified")
                         .HasColumnType("datetime2")
                         .HasComment("Time When Transaction Is Modified For Last Time");
+
+                    b.Property<string>("Description")
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)")
+                        .HasComment("Transaction Description");
 
                     b.Property<decimal?>("ExchangeRate")
                         .HasColumnType("decimal(18,8)")

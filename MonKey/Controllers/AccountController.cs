@@ -6,6 +6,7 @@
     using Services.Core.Contracts;
     using Services.Models.Account;
     using Services.Models.Currency;
+    using Services.Models.Transaction;
     using Web.ViewModels.Account;
     using Web.ViewModels.Currency;
     using static GCommon.OutputMessages.Account;
@@ -13,11 +14,13 @@
     public class AccountController : BaseController
     {
         private readonly IAccountService accountService;
+        private readonly ITransactionService transactionService;
         private readonly IMapper mapper;
 
-        public AccountController(IAccountService accountService, IMapper mapper)
+        public AccountController(IAccountService accountService, ITransactionService transactionService, IMapper mapper)
         {
             this.accountService = accountService;
+            this.transactionService = transactionService;
             this.mapper = mapper;
         }
 
@@ -30,10 +33,44 @@
             IEnumerable<AccountDto> accounts = await accountService
                 .GetAllUserAccountsOrderByNameAsync(userId);
 
-            IEnumerable<AccountViewModel> allAccountViewModels = mapper
-                .Map<IEnumerable<AccountViewModel>>(accounts);
+            List<AccountViewModel> accountViewModels = mapper
+                .Map<List<AccountViewModel>>(accounts);
+            IEnumerable<TransactionDto> transactions = await transactionService
+                .GetUserTransactionsAsync(userId, DateTime.MinValue, DateTime.MaxValue);
 
-            return View(allAccountViewModels);
+            foreach (IGrouping<Guid, TransactionDto> transferGroup in transactions
+                .Where(transaction => transaction.TransferId.HasValue)
+                .GroupBy(transaction => transaction.TransferId!.Value))
+            {
+                TransactionDto? source = transferGroup.FirstOrDefault(transaction => transaction.Amount < 0);
+                TransactionDto? destination = transferGroup.FirstOrDefault(transaction => transaction.Amount > 0);
+
+                foreach (TransactionDto transferLeg in transferGroup)
+                {
+                    AccountViewModel? account = accountViewModels.FirstOrDefault(item => item.Id == transferLeg.AccountId);
+                    if (account == null)
+                    {
+                        continue;
+                    }
+
+                    bool isOutgoing = transferLeg.Amount < 0;
+                    string otherAccount = isOutgoing
+                        ? destination?.AccountName ?? "Deleted account"
+                        : source?.AccountName ?? "Deleted account";
+                    account.Transfers = account.Transfers.Append(new AccountTransferViewModel
+                    {
+                        TransferId = transferGroup.Key,
+                        IsEditable = source != null && destination != null,
+                        Description = isOutgoing ? $"Transfer to {otherAccount}" : $"Transfer from {otherAccount}",
+                        DateCreated = transferLeg.DateCreated,
+                        Amount = Math.Abs(transferLeg.Amount),
+                        CurrencyCode = transferLeg.CurrencyCode,
+                        IsOutgoing = isOutgoing
+                    }).OrderByDescending(item => item.DateCreated).Take(5).ToArray();
+                }
+            }
+
+            return View(accountViewModels);
         }
 
         [HttpGet]

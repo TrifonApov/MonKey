@@ -19,6 +19,10 @@
         [Column(TypeName = EntityValidation.Transaction.MoneyPrecisionType)]
         public decimal Amount { get; set; }
 
+        [Comment("Transaction Description")]
+        [MaxLength(EntityValidation.Transaction.DescriptionNameMaxLength)]
+        public string? Description { get; set; }
+
         [Comment("Time When Transaction Is Created")]
         public DateTime DateCreated { get; set; }
         

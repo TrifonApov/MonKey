@@ -1,0 +1,121 @@
+﻿@model TransactionIndexViewModel
+
+@{
+    ViewData["Title"] = "Transactions";
+    var periods = new[] { "Today", "This Week", "This Month", "This Year" };
+    var previousLabel = Model.Period == "Today" ? "day" : Model.Period.Replace("This ", string.Empty).ToLowerInvariant();
+}
+
+<div class="container dashboard-page transaction-page">
+    <section class="welcome-row" aria-labelledby="transactions-title">
+        <div>
+            <p class="eyebrow"><span class="eyebrow-mark" aria-hidden="true"></span> YOUR MONEY, IN FOCUS</p>
+            <h1 id="transactions-title">Transactions</h1>
+            <p class="welcome-copy">A clear view of the money coming in and going out.</p>
+        </div>
+        <div class="transaction-page-actions">
+            <a class="transaction-transfer-button" asp-controller="Transaction" asp-action="Transfer" data-create-transfer aria-haspopup="dialog">⇄ Transfer</a>
+            <a class="transaction-create-button" asp-controller="Transaction" asp-action="Create" data-create-transaction aria-haspopup="dialog">
+                <span aria-hidden="true">＋</span> New transaction
+            </a>
+        </div>
+    </section>
+
+    <section class="transaction-balances" aria-label="Euro account balances">
+        <article class="transaction-balance-total">
+            <span class="transaction-balance-label">TOTAL IN EUR</span>
+            <h2>All euro accounts</h2>
+            <p>@Model.EurTotalBalance.ToString("N2") EUR</p>
+        </article>
+        @if (Model.EurAccounts.Any())
+        {
+            <div class="transaction-account-grid">
+                @foreach (var account in Model.EurAccounts)
+                {
+                    <article class="transaction-account-item">
+                        <h3>@account.Name</h3>
+                        <span>@account.Balance.ToString("N2") EUR</span>
+                    </article>
+                }
+            </div>
+        }
+    </section>
+
+    <nav class="transaction-tabs" aria-label="Transaction period">
+        @foreach (var period in periods)
+        {
+            <a class="transaction-tab @(Model.Period == period ? "active" : string.Empty)"
+               href="@Url.Action("Index", new { period, offset = 0 })"
+               aria-current="@(Model.Period == period ? "page" : null)">@period</a>
+        }
+    </nav>
+
+    <div class="transaction-period-bar" aria-label="Selected period: @Model.PeriodLabel">
+        <a class="transaction-period-arrow" href="@Url.Action("Index", new { period = Model.Period, offset = Model.Offset - 1 })" aria-label="Previous @previousLabel">‹</a>
+        <strong>@Model.PeriodLabel</strong>
+        <a class="transaction-period-arrow" href="@Url.Action("Index", new { period = Model.Period, offset = Model.Offset + 1 })" aria-label="Next @previousLabel">›</a>
+    </div>
+
+    @if (Model.Transactions.Any())
+    {
+        <section class="transaction-list" aria-label="Transactions for @Model.PeriodLabel">
+            @foreach (var transaction in Model.Transactions)
+            {
+                var isTransfer = transaction.TransactionType == MonKey.Data.Models.TransactionType.Transfer;
+                var isOutcome = transaction.TransactionType == MonKey.Data.Models.TransactionType.Outcome
+                    || (isTransfer && transaction.Amount < 0);
+                <article class="transaction-list-row">
+                    <div class="transaction-list-primary">
+                        <span class="transaction-list-icon @(isOutcome ? "outcome" : string.Empty)" aria-hidden="true">@(isTransfer ? "⇄" : isOutcome ? "−" : "+")</span>
+                        <div class="transaction-list-title">
+                            <strong>@(isTransfer ? $"Transfer {(transaction.IsOutgoingTransfer ? "to" : "from")} {transaction.CounterpartAccountName}" : string.IsNullOrWhiteSpace(transaction.Description) ? transaction.CategoryName : transaction.Description)</strong>
+                            <span>@transaction.DateCreated.ToString("h:mm tt")@(isTransfer && !string.IsNullOrWhiteSpace(transaction.Description) ? $" · {transaction.Description}" : string.Empty)</span>
+                        </div>
+                    </div>
+                    <span class="transaction-list-meta">@(isTransfer ? "Transfer" : transaction.CategoryName)</span>
+                    <span class="transaction-list-meta">@transaction.AccountName</span>
+                    <span class="transaction-list-amount @(isOutcome ? "outcome" : string.Empty)">@(isOutcome ? "−" : "+")@Math.Abs(transaction.Amount).ToString("N2") @transaction.CurrencyCode@(isTransfer && transaction.CounterpartAmount.HasValue ? $" → {transaction.CounterpartAmount.Value:N2} {transaction.CounterpartCurrencyCode}" : string.Empty)</span>
+                    <div class="transaction-list-actions">
+                        @if (isTransfer && transaction.TransferId.HasValue)
+                        {
+                            @if (transaction.CounterpartAmount.HasValue)
+                            {
+                                <a class="transaction-action-button" asp-controller="Transaction" asp-action="EditTransfer" asp-route-transferId="@transaction.TransferId" data-edit-transfer aria-label="Edit transfer">Edit</a>
+                            }
+                            <form asp-controller="Transaction" asp-action="DeleteTransfer" asp-route-transferId="@transaction.TransferId" method="post" data-delete-transfer>
+                                @Html.AntiForgeryToken()
+                                <input type="hidden" name="period" value="@Model.Period" />
+                                <input type="hidden" name="offset" value="@Model.Offset" />
+                                <button class="transaction-action-button delete" type="submit" aria-label="Delete transfer">Delete</button>
+                            </form>
+                        }
+                        else
+                        {
+                            <a class="transaction-action-button" asp-controller="Transaction" asp-action="Edit" asp-route-transactionId="@transaction.Id" data-edit-transaction aria-label="Edit transaction">Edit</a>
+                            <form asp-controller="Transaction" asp-action="Delete" asp-route-transactionId="@transaction.Id" method="post" data-delete-transaction>
+                                @Html.AntiForgeryToken()
+                                <input type="hidden" name="period" value="@Model.Period" />
+                                <input type="hidden" name="offset" value="@Model.Offset" />
+                                <button class="transaction-action-button delete" type="submit" aria-label="Delete transaction">Delete</button>
+                            </form>
+                        }
+                    </div>
+                </article>
+            }
+        </section>
+    }
+    else
+    {
+        <section class="transaction-empty-state" aria-labelledby="empty-transactions-title">
+            <h2 id="empty-transactions-title">No transactions for this period</h2>
+            <p>Try another date range or add a new transaction to keep your money activity up to date.</p>
+        </section>
+    }
+</div>
+
+<template id="transaction-create-modal-template">
+    <partial name="_CreateTransactionModal" />
+</template>
+<template id="transfer-modal-template">
+    <partial name="_TransferModal" />
+</template>

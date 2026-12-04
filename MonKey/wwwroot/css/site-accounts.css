@@ -1,0 +1,285 @@
+.account-page .welcome-row {
+  align-items: center;
+}
+
+.account-page .welcome-row h1 {
+  font-size: clamp(32px, 4vw, 40px);
+}
+
+.account-create-button {
+  flex: 0 0 auto;
+  padding: 11px 17px;
+  border: 0;
+  border-radius: 11px;
+  color: #fff;
+  background: var(--orange);
+  box-shadow: 0 5px 13px rgba(222, 107, 42, 0.17);
+  font-size: 13px;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.account-create-button:hover {
+  color: #fff;
+  background: var(--orange-deep);
+}
+
+.account-page-actions,
+.transaction-page-actions {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+
+.account-transfer-button,
+.transaction-transfer-button {
+  padding: 10px 14px;
+  border: 1px solid #f1d8c6;
+  border-radius: 11px;
+  color: var(--orange-deep);
+  background: #fff6ed;
+  font-size: 12px;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.account-transfer-button:hover,
+.transaction-transfer-button:hover {
+  color: #a94818;
+  background: var(--orange-soft);
+}
+
+.account-transfer-link {
+  align-self: flex-start;
+  margin-top: 15px;
+  font-size: 11px;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.account-transfer-history {
+  margin-top: 15px;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+}
+
+.account-transfer-history-row {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 5px 0;
+  color: var(--muted-dark);
+  font-size: 10px;
+}
+
+.account-transfer-history-row small {
+  display: block;
+  margin-top: 2px;
+  color: var(--muted);
+  font-size: 9px;
+}
+
+.account-transfer-history-row strong {
+  flex: 0 0 auto;
+  font-size: 10px;
+}
+
+.account-transfer-actions {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 7px;
+}
+
+.account-transfer-actions a,
+.account-transfer-actions button {
+  padding: 0;
+  border: 0;
+  color: var(--muted);
+  background: transparent;
+  font-size: 9px;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.account-transfer-actions a:hover,
+.account-transfer-actions button:hover {
+  color: var(--orange-deep);
+}
+
+.account-transfer-actions form {
+  margin: 0;
+}
+
+.account-transfer-history-row .outgoing {
+  color: var(--ink);
+}
+
+.account-transfer-history-row .incoming {
+  color: var(--green);
+}
+
+.account-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: 16px;
+}
+
+.account-card,
+.account-empty-state {
+  border: 1px solid var(--line);
+  border-radius: 17px;
+  background: var(--surface);
+  box-shadow: var(--shadow-card);
+}
+
+.account-card {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  padding: 21px;
+}
+
+.account-card-heading {
+  display: flex;
+  align-items: flex-start;
+  gap: 13px;
+}
+
+.account-card-icon {
+  display: grid;
+  width: 42px;
+  height: 42px;
+  flex: 0 0 auto;
+  place-items: center;
+  border-radius: 14px;
+  color: var(--orange-deep);
+  background: var(--orange-soft);
+  font-size: 19px;
+  font-weight: 700;
+}
+
+.account-card-title {
+  min-width: 0;
+  flex: 1;
+}
+
+.account-card-title h2 {
+  margin: 0;
+  overflow-wrap: anywhere;
+  font-size: 16px;
+  font-weight: 700;
+  letter-spacing: -0.3px;
+}
+
+.account-currency {
+  display: inline-block;
+  margin-top: 5px;
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.account-balance {
+    margin: 21px 0 0;
+    color: var(--ink);
+    font-family: 'Manrope', 'Segoe UI', sans-serif;
+    font-size: 25px;
+    font-weight: 700;
+    letter-spacing: -0.8px;
+    overflow-wrap: anywhere;
+}
+
+.account-description {
+  min-height: 22px;
+  margin: 5px 0 0;
+  color: var(--muted-dark);
+  font-size: 12px;
+  line-height: 1.6;
+}
+
+.account-card-actions {
+  display: flex;
+  gap: 9px;
+  margin-top: 19px;
+  padding-top: 15px;
+  border-top: 1px solid var(--line);
+}
+
+.account-card-actions .btn {
+  min-width: 76px;
+  border-radius: 9px;
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.account-delete-form {
+  margin: 0;
+}
+
+.account-empty-state {
+  padding: clamp(28px, 5vw, 48px);
+  text-align: center;
+}
+
+.account-empty-icon {
+  display: grid;
+  width: 54px;
+  height: 54px;
+  margin: 0 auto 17px;
+  place-items: center;
+  border-radius: 18px;
+  color: var(--orange-deep);
+  background: var(--orange-soft);
+  font-size: 25px;
+}
+
+.account-empty-state h2 {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 700;
+  letter-spacing: -0.6px;
+}
+
+.account-empty-state p {
+  max-width: 420px;
+  margin: 10px auto 20px;
+  color: var(--muted-dark);
+  font-size: 13px;
+  line-height: 1.7;
+}
+
+.account-create-modal .modal-content {
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: 17px;
+  box-shadow: 0 22px 70px rgba(62, 42, 25, 0.18);
+}
+
+.account-create-modal .modal-header,
+.account-create-modal .modal-footer {
+  padding: 18px 22px;
+  border-color: var(--line);
+}
+
+.account-create-modal .modal-body {
+  padding: 22px;
+}
+
+.account-create-modal .modal-title {
+  color: var(--ink);
+  font-family: 'Manrope', 'Segoe UI', sans-serif;
+  font-weight: 700;
+}
+
+.account-create-modal .form-label {
+  color: var(--muted-dark);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.account-create-alert {
+  margin: 0 0 20px;
+}
+

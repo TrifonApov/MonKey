@@ -60,14 +60,19 @@
             
         public async Task<bool> DeleteAccountAsync(Guid accountId)
         {
-            var account = await GetAccountDetailsById(accountId);
+            Account? account = await DbContext.Accounts
+                .Include(account => account.Transactions)
+                .FirstOrDefaultAsync(account => account.Id == accountId);
+
             if (account == null)
+            {
                 return false;
+            }
 
+            DbContext.Transactions.RemoveRange(account.Transactions);
             DbContext.Accounts.Remove(account);
-            bool deleteResult = await SaveChangesAsync() == 1;
 
-            return deleteResult;
+            return await SaveChangesAsync() > 0;
         }
 
         public async Task<bool> AccountExistsAsync(Guid accountId)
