@@ -15,6 +15,8 @@
         {
             IEnumerable<Category> categories = await DbContext
                 .Categories
+                .OrderBy(c => c.CategoryType)
+                .ThenBy(c => c.Name)
                 .Include(c => c.Icon)
                 .AsNoTracking()
                 .ToArrayAsync();

@@ -72,7 +72,7 @@
                 await categoryService
                     .CreateCategoryAsync(categoryDto);
             }
-            catch (EntityPersistFailureException e)
+            catch (EntityPersistFailureException)
             {
                 ModelState.AddModelError(string.Empty, "Could not create the category. Please try again.");
                 return BadRequest(new
