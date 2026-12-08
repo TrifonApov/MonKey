@@ -15,6 +15,9 @@
         [MaxLength(EntityValidation.Category.CategoryNameMaxLength)]
         public string Name { get; set; } = null!;
 
+        [Comment("Category's Type(Income/Outcome)")]
+        public CategoryType CategoryType { get; set; }
+
         [Comment("URL to Category's Icon")]
         [MaxLength(EntityValidation.Category.IconUrlNameMaxLength)]
         public string IconUrl { get; set; } = null!;

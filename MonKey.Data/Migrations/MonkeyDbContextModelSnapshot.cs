@@ -278,6 +278,12 @@ namespace MonKey.Data.Migrations
                         .HasColumnType("uniqueidentifier")
                         .HasComment("Category's GUID");
 
+                    b.Property<string>("CategoryType")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)")
+                        .HasComment("Category's Type(Income/Outcome)");
+
                     b.Property<string>("IconUrl")
                         .IsRequired()
                         .HasMaxLength(2048)
@@ -295,66 +301,78 @@ namespace MonKey.Data.Migrations
                     b.ToTable("Categories", t =>
                         {
                             t.HasComment("The Category of the Transaction Performed");
+
+                            t.HasCheckConstraint("CK_Categories_CategoryType", "[CategoryType] IN (N'Income', N'Outcome')");
                         });
 
                     b.HasData(
                         new
                         {
                             Id = new Guid("f219c4b8-3df0-4d40-9b33-7df39b3eaf01"),
+                            CategoryType = "Income",
                             IconUrl = "",
                             Name = "Salary"
                         },
                         new
                         {
                             Id = new Guid("f219c4b8-3df0-4d40-9b33-7df39b3eaf02"),
+                            CategoryType = "Outcome",
                             IconUrl = "",
                             Name = "Food"
                         },
                         new
                         {
                             Id = new Guid("f219c4b8-3df0-4d40-9b33-7df39b3eaf03"),
+                            CategoryType = "Outcome",
                             IconUrl = "",
                             Name = "Housing"
                         },
                         new
                         {
                             Id = new Guid("f219c4b8-3df0-4d40-9b33-7df39b3eaf04"),
+                            CategoryType = "Outcome",
                             IconUrl = "",
                             Name = "Transport"
                         },
                         new
                         {
                             Id = new Guid("f219c4b8-3df0-4d40-9b33-7df39b3eaf05"),
+                            CategoryType = "Outcome",
                             IconUrl = "",
                             Name = "Utilities"
                         },
                         new
                         {
                             Id = new Guid("f219c4b8-3df0-4d40-9b33-7df39b3eaf06"),
+                            CategoryType = "Outcome",
                             IconUrl = "",
                             Name = "Healthcare"
                         },
                         new
                         {
                             Id = new Guid("f219c4b8-3df0-4d40-9b33-7df39b3eaf07"),
+                            CategoryType = "Outcome",
                             IconUrl = "",
                             Name = "Shopping"
                         },
                         new
                         {
                             Id = new Guid("f219c4b8-3df0-4d40-9b33-7df39b3eaf08"),
+                            CategoryType = "Outcome",
                             IconUrl = "",
                             Name = "Leisure"
                         },
                         new
                         {
                             Id = new Guid("f219c4b8-3df0-4d40-9b33-7df39b3eaf09"),
+                            CategoryType = "Outcome",
                             IconUrl = "",
                             Name = "Education"
                         },
                         new
                         {
                             Id = new Guid("f219c4b8-3df0-4d40-9b33-7df39b3eaf10"),
+                            CategoryType = "Outcome",
                             IconUrl = "",
                             Name = "Other"
                         });
