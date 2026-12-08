@@ -1,6 +1,7 @@
 ﻿namespace MonKey.Data.Models
 {
     using System.ComponentModel.DataAnnotations;
+    using System.ComponentModel.DataAnnotations.Schema;
     using Common;
     using Microsoft.EntityFrameworkCore;
 
@@ -18,9 +19,11 @@
         [Comment("Category's Type(Income/Outcome)")]
         public CategoryType CategoryType { get; set; }
 
-        [Comment("URL to Category's Icon")]
-        [MaxLength(EntityValidation.Category.IconUrlNameMaxLength)]
-        public string IconUrl { get; set; } = null!;
+        [Comment("Category's Icon")]
+        [ForeignKey(nameof(Icon))]
+        public Guid IconId { get; set; }
+
+        public Icon Icon { get; set; } = null!;
 
         [Comment("All Category's Transactions")]
         public ICollection<Transaction> Transactions { get; set; }

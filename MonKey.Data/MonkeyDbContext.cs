@@ -21,6 +21,7 @@
         public DbSet<Currency> Currencies { get; set; } = null!;
         
         public DbSet<Transaction> Transactions{ get; set; } = null!;
+        public DbSet<Icon> Icons{ get; set; } = null!;
 
         protected override void OnModelCreating(ModelBuilder builder)
         {

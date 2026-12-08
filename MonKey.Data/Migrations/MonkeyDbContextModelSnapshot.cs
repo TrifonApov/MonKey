@@ -284,11 +284,9 @@ namespace MonKey.Data.Migrations
                         .HasColumnType("nvarchar(20)")
                         .HasComment("Category's Type(Income/Outcome)");
 
-                    b.Property<string>("IconUrl")
-                        .IsRequired()
-                        .HasMaxLength(2048)
-                        .HasColumnType("nvarchar(2048)")
-                        .HasComment("URL to Category's Icon");
+                    b.Property<Guid>("IconId")
+                        .HasColumnType("uniqueidentifier")
+                        .HasComment("Category's Icon");
 
                     b.Property<string>("Name")
                         .IsRequired()
@@ -298,83 +296,13 @@ namespace MonKey.Data.Migrations
 
                     b.HasKey("Id");
 
+                    b.HasIndex("IconId");
+
                     b.ToTable("Categories", t =>
                         {
                             t.HasComment("The Category of the Transaction Performed");
 
                             t.HasCheckConstraint("CK_Categories_CategoryType", "[CategoryType] IN (N'Income', N'Outcome')");
-                        });
-
-                    b.HasData(
-                        new
-                        {
-                            Id = new Guid("f219c4b8-3df0-4d40-9b33-7df39b3eaf01"),
-                            CategoryType = "Income",
-                            IconUrl = "",
-                            Name = "Salary"
-                        },
-                        new
-                        {
-                            Id = new Guid("f219c4b8-3df0-4d40-9b33-7df39b3eaf02"),
-                            CategoryType = "Outcome",
-                            IconUrl = "",
-                            Name = "Food"
-                        },
-                        new
-                        {
-                            Id = new Guid("f219c4b8-3df0-4d40-9b33-7df39b3eaf03"),
-                            CategoryType = "Outcome",
-                            IconUrl = "",
-                            Name = "Housing"
-                        },
-                        new
-                        {
-                            Id = new Guid("f219c4b8-3df0-4d40-9b33-7df39b3eaf04"),
-                            CategoryType = "Outcome",
-                            IconUrl = "",
-                            Name = "Transport"
-                        },
-                        new
-                        {
-                            Id = new Guid("f219c4b8-3df0-4d40-9b33-7df39b3eaf05"),
-                            CategoryType = "Outcome",
-                            IconUrl = "",
-                            Name = "Utilities"
-                        },
-                        new
-                        {
-                            Id = new Guid("f219c4b8-3df0-4d40-9b33-7df39b3eaf06"),
-                            CategoryType = "Outcome",
-                            IconUrl = "",
-                            Name = "Healthcare"
-                        },
-                        new
-                        {
-                            Id = new Guid("f219c4b8-3df0-4d40-9b33-7df39b3eaf07"),
-                            CategoryType = "Outcome",
-                            IconUrl = "",
-                            Name = "Shopping"
-                        },
-                        new
-                        {
-                            Id = new Guid("f219c4b8-3df0-4d40-9b33-7df39b3eaf08"),
-                            CategoryType = "Outcome",
-                            IconUrl = "",
-                            Name = "Leisure"
-                        },
-                        new
-                        {
-                            Id = new Guid("f219c4b8-3df0-4d40-9b33-7df39b3eaf09"),
-                            CategoryType = "Outcome",
-                            IconUrl = "",
-                            Name = "Education"
-                        },
-                        new
-                        {
-                            Id = new Guid("f219c4b8-3df0-4d40-9b33-7df39b3eaf10"),
-                            CategoryType = "Outcome",
-                            IconUrl = "",
-                            Name = "Other"
                         });
                 });
 
@@ -432,6 +360,101 @@ namespace MonKey.Data.Migrations
                             Id = new Guid("c2003e10-42e9-46e5-a278-8cad7712ab12"),
                             Code = "RON",
                             Name = "Romanian Leu"
+                        });
+                });
+
+            modelBuilder.Entity("MonKey.Data.Models.Icon", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.Property<string>("Url")
+                        .IsRequired()
+                        .HasMaxLength(260)
+                        .HasColumnType("nvarchar(260)");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("Icons");
+
+                    b.HasData(
+                        new
+                        {
+                            Id = new Guid("22f1a612-90a4-48b3-9e2b-fb52f39ac11b"),
+                            Name = "Books",
+                            Url = "https://localhost:7000/images/icons/temp/books.png"
+                        },
+                        new
+                        {
+                            Id = new Guid("a74df08c-86a4-4079-95ae-9ff14a65fb32"),
+                            Name = "Files",
+                            Url = "https://localhost:7000/images/icons/temp/files.txt"
+                        },
+                        new
+                        {
+                            Id = new Guid("df167302-d411-44a5-bd48-0db61f4c07d8"),
+                            Name = "Food",
+                            Url = "https://localhost:7000/images/icons/temp/food.png"
+                        },
+                        new
+                        {
+                            Id = new Guid("9f72dae8-197d-4529-bbfd-532071d146c0"),
+                            Name = "House",
+                            Url = "https://localhost:7000/images/icons/temp/house.png"
+                        },
+                        new
+                        {
+                            Id = new Guid("f044b82d-77d2-4243-afd0-304c3053f7d1"),
+                            Name = "Pills",
+                            Url = "https://localhost:7000/images/icons/temp/pills.png"
+                        },
+                        new
+                        {
+                            Id = new Guid("12438a1d-7b06-4ef1-ae30-763620105031"),
+                            Name = "Salary",
+                            Url = "https://localhost:7000/images/icons/temp/salary.png"
+                        },
+                        new
+                        {
+                            Id = new Guid("dcd6cc38-f6e2-40d1-8aa0-d00cc9d27311"),
+                            Name = "Save Money",
+                            Url = "https://localhost:7000/images/icons/temp/save-money.png"
+                        },
+                        new
+                        {
+                            Id = new Guid("06d6043a-9afb-44a7-acff-353a46a2c1a0"),
+                            Name = "Shopping",
+                            Url = "https://localhost:7000/images/icons/temp/shopping.svg"
+                        },
+                        new
+                        {
+                            Id = new Guid("845bb694-d6c2-4efd-9891-c328b2037634"),
+                            Name = "Theater Masks",
+                            Url = "https://localhost:7000/images/icons/temp/theater-masks.png"
+                        },
+                        new
+                        {
+                            Id = new Guid("99f2d9ce-7887-4cfc-bc8c-315b16b29376"),
+                            Name = "Transportation",
+                            Url = "https://localhost:7000/images/icons/temp/transportation.png"
+                        },
+                        new
+                        {
+                            Id = new Guid("06bc51d0-70a3-461d-a822-ee644ee67632"),
+                            Name = "Utilities",
+                            Url = "https://localhost:7000/images/icons/temp/utilities.png"
+                        },
+                        new
+                        {
+                            Id = new Guid("5bd788c6-db2c-4d19-9849-5d839495cf11"),
+                            Name = "Video Recorder",
+                            Url = "https://localhost:7000/images/icons/temp/video-recorder.png"
                         });
                 });
 
@@ -569,6 +592,17 @@ namespace MonKey.Data.Migrations
                     b.Navigation("Owner");
                 });
 
+            modelBuilder.Entity("MonKey.Data.Models.Category", b =>
+                {
+                    b.HasOne("MonKey.Data.Models.Icon", "Icon")
+                        .WithMany("Categories")
+                        .HasForeignKey("IconId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Icon");
+                });
+
             modelBuilder.Entity("MonKey.Data.Models.Transaction", b =>
                 {
                     b.HasOne("MonKey.Data.Models.Account", "Account")
@@ -600,6 +634,11 @@ namespace MonKey.Data.Migrations
             modelBuilder.Entity("MonKey.Data.Models.Category", b =>
                 {
                     b.Navigation("Transactions");
+                });
+
+            modelBuilder.Entity("MonKey.Data.Models.Icon", b =>
+                {
+                    b.Navigation("Categories");
                 });
 #pragma warning restore 612, 618
         }
