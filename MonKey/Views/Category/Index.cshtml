@@ -1,0 +1,60 @@
+﻿@model IEnumerable<MonKey.Web.ViewModels.Category.CategoryViewModel>
+
+@{
+    ViewData["Title"] = "Categories";
+}
+
+<div class="container dashboard-page category-page">
+    <section class="welcome-row" aria-labelledby="categories-title">
+        <div>
+            <p class="eyebrow"><span class="eyebrow-mark" aria-hidden="true"></span> YOUR MONEY, IN FOCUS</p>
+            <h1 id="categories-title">Categories</h1>
+            <p class="welcome-copy">A simple way to see how your income and spending are organised.</p>
+        </div>
+        <a class="account-create-button" asp-controller="Category" asp-action="Create" data-create-category aria-haspopup="dialog">
+            <span aria-hidden="true">＋</span> Create category
+        </a>
+    </section>
+
+    @if (Model.Any())
+    {
+        <section class="category-grid" aria-label="Categories">
+            @foreach (var category in Model)
+            {
+                var isIncome = category.CategoryType == MonKey.Data.Models.CategoryType.Income;
+                <article class="category-card">
+                    <span class="category-card-icon @(isIncome ? "income" : "outcome")" aria-hidden="true">
+                        @if (!string.IsNullOrWhiteSpace(category.IconUrl))
+                        {
+                            <img src="@Url.Content(category.IconUrl)" alt="" />
+                        }
+                        else
+                        {
+                            @(isIncome ? "↙" : "✳")
+                        }
+                    </span>
+                    <div class="category-card-details">
+                        <h2>@category.Name</h2>
+                        <span class="category-type @(isIncome ? "income" : "outcome")">@(isIncome ? "Income" : "Spending")</span>
+                    </div>
+                    <a class="category-edit-button" asp-controller="Category" asp-action="Edit" asp-route-categoryId="@category.Id" data-edit-category aria-label="Edit @category.Name">Edit</a>
+                </article>
+            }
+        </section>
+    }
+    else
+    {
+        <section class="category-empty-state" aria-labelledby="empty-categories-title">
+            <span class="category-empty-icon" aria-hidden="true">✳</span>
+            <h2 id="empty-categories-title">No categories yet</h2>
+            <p>Your income and spending categories will appear here when they're available.</p>
+        </section>
+    }
+</div>
+<template id="category-create-modal-template">
+    <partial name="_CreateCategoryModal" />
+</template>
+
+@section Scripts {
+    <script src="~/js/site-categories.js" asp-append-version="true"></script>
+}

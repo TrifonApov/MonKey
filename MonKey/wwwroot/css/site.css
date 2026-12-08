@@ -1,194 +1,187 @@
 @import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap');
 
 :root {
-  color-scheme: light;
-  --ink: #29231f;
-  --muted: #8b8178;
-  --muted-dark: #665c53;
-  --orange: #e87932;
-  --orange-deep: #cc6225;
-  --orange-soft: #fff0e4;
-  --cream: #fffaf5;
-  --surface: #ffffff;
-  --line: #f0e9e2;
-  --green: #29876b;
-  --shadow-card: 0 12px 38px rgba(62, 42, 25, 0.045);
+    color-scheme: light;
+    --ink: #29231f;
+    --muted: #8b8178;
+    --muted-dark: #665c53;
+    --orange: #e87932;
+    --orange-deep: #cc6225;
+    --orange-soft: #fff0e4;
+    --cream: #fffaf5;
+    --surface: #ffffff;
+    --line: #f0e9e2;
+    --green: #29876b;
+    --shadow-card: 0 12px 38px rgba(62, 42, 25, 0.045);
 }
 
 html {
-  min-height: 100%;
-  font-size: 16px;
-  background: var(--cream);
-  scroll-behavior: smooth;
+    min-height: 100%;
+    font-size: 16px;
+    background: var(--cream);
+    scroll-behavior: smooth;
 }
 
 body {
-  min-height: 100vh;
-  margin: 0;
-  display: flex;
-  flex-direction: column;
-  color: var(--ink);
-  background: var(--cream);
-  font-family: 'DM Sans', 'Segoe UI', sans-serif;
-  -webkit-font-smoothing: antialiased;
+    min-height: 100vh;
+    margin: 0;
+    display: flex;
+    flex-direction: column;
+    color: var(--ink);
+    background: var(--cream);
+    font-family: 'DM Sans', 'Segoe UI', sans-serif;
+    -webkit-font-smoothing: antialiased;
 }
 
 h1, h2, h3, .brand-name, .summary-value, .chart-total {
-  font-family: 'Manrope', 'Segoe UI', sans-serif;
+    font-family: 'Manrope', 'Segoe UI', sans-serif;
 }
 
 ::selection {
-  color: #fff;
-  background: var(--orange);
+    color: #fff;
+    background: var(--orange);
 }
 
 a {
-  color: var(--orange-deep);
-  text-decoration-color: rgba(204, 98, 37, 0.32);
-  text-underline-offset: 3px;
+    color: var(--orange-deep);
+    text-decoration-color: rgba(204, 98, 37, 0.32);
+    text-underline-offset: 3px;
 }
 
-a:hover {
-  color: #a94818;
-}
+    a:hover {
+        color: #a94818;
+    }
 
 :focus-visible {
-  outline: 3px solid rgba(232, 121, 50, 0.58);
-  outline-offset: 3px;
+    outline: 3px solid rgba(232, 121, 50, 0.58);
+    outline-offset: 3px;
 }
 
 .site-header {
-  position: relative;
-  z-index: 2;
-  background: rgba(255, 250, 245, 0.94);
-  border-bottom: 1px solid rgba(240, 233, 226, 0.9);
+    position: relative;
+    z-index: 2;
+    background: rgba(255, 250, 245, 0.94);
+    border-bottom: 1px solid rgba(240, 233, 226, 0.9);
 }
 
 .app-nav {
-  min-height: 88px;
-  padding: 0;
+    min-height: 88px;
+    padding: 0;
 }
 
 .nav-container {
-  max-width: 1240px;
-  min-height: 88px;
-  padding-right: 28px;
-  padding-left: 28px;
+    max-width: 1240px;
+    min-height: 88px;
+    padding-right: 28px;
+    padding-left: 28px;
 }
 
 .brand-lockup {
-  display: inline-flex;
-  align-items: center;
-  gap: 12px;
-  margin: 0;
-  padding: 0;
-  color: var(--ink);
+    display: inline-flex;
+    align-items: center;
+    gap: 12px;
+    margin: 0;
+    padding: 0;
+    color: var(--ink);
 }
 
-.brand-lockup:hover {
-  color: var(--ink);
-}
+    .brand-lockup:hover {
+        color: var(--ink);
+    }
 
 .brand-mark {
-  display: grid;
-  width: 43px;
-  height: 43px;
-  place-items: center;
-  border-radius: 15px;
-  color: #fff;
-  background: linear-gradient(145deg, #f39850, #df6e2d);
-  box-shadow: 0 6px 15px rgba(222, 107, 42, 0.2);
-  font-family: 'Manrope', 'Segoe UI', sans-serif;
-  font-size: 22px;
-  font-weight: 800;
-  letter-spacing: -1px;
+    padding: 10px;
+    display: block;
+    width: 110px;
+    height: 110px;
+    object-fit: contain;
 }
 
 .brand-copy {
-  display: flex;
-  flex-direction: column;
-  gap: 1px;
+    display: flex;
+    flex-direction: column;
+    gap: 1px;
 }
 
 .brand-name {
-  font-size: 21px;
-  font-weight: 800;
-  letter-spacing: -1.1px;
-  line-height: 1.15;
+    font-size: 30px;
+    font-weight: 800;
+    letter-spacing: -1.1px;
+    line-height: 1.15;
 }
 
-.brand-name span {
-  color: var(--orange);
-}
+    .brand-name span {
+        color: var(--orange);
+    }
 
 .brand-tagline {
-  color: var(--muted);
-  font-size: 10px;
-  font-weight: 500;
-  letter-spacing: 0.1px;
+    color: var(--muted);
+    font-size: 18px;
+    font-weight: 500;
+    letter-spacing: 0.1px;
 }
 
 .main-nav {
-  align-items: center;
-  gap: 7px;
+    align-items: center;
+    gap: 7px;
 }
 
-.main-nav .nav-link,
-.account-nav .nav-link {
-  padding: 10px 15px;
-  color: var(--muted-dark);
-  font-size: 13px;
-  font-weight: 600;
-  transition: color 160ms ease, background 160ms ease;
-}
+    .main-nav .nav-link,
+    .account-nav .nav-link {
+        padding: 10px 15px;
+        color: var(--muted-dark);
+        font-size: 15px;
+        font-weight: 600;
+        transition: color 160ms ease, background 160ms ease;
+    }
 
-.main-nav .nav-link:hover,
-.account-nav .account-link:hover {
-  color: var(--orange-deep);
-}
+        .main-nav .nav-link:hover,
+        .account-nav .account-link:hover {
+            color: var(--orange-deep);
+        }
 
 .account-nav {
-  align-items: center;
-  gap: 6px;
-  margin-left: 16px;
+    align-items: center;
+    gap: 6px;
+    margin-left: 16px;
 }
 
-.account-nav .account-greeting {
-  max-width: 190px;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
+    .account-nav .account-greeting {
+        max-width: 190px;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
 
-.account-nav .account-link {
-  background: transparent;
-  border: 0;
-}
+    .account-nav .account-link {
+        background: transparent;
+        border: 0;
+    }
 
-.account-nav .account-cta {
-  margin-left: 3px;
-  padding: 10px 17px;
-  border-radius: 11px;
-  color: #fff;
-  background: var(--orange);
-  box-shadow: 0 5px 13px rgba(222, 107, 42, 0.17);
-}
+    .account-nav .account-cta {
+        margin-left: 3px;
+        padding: 10px 17px;
+        border-radius: 11px;
+        color: #fff;
+        background: var(--orange);
+        box-shadow: 0 5px 13px rgba(222, 107, 42, 0.17);
+    }
 
-.account-nav .account-cta:hover {
-  color: #fff;
-  background: var(--orange-deep);
-}
+        .account-nav .account-cta:hover {
+            color: #fff;
+            background: var(--orange-deep);
+        }
 
 .account-cta span {
-  margin-left: 5px;
+    margin-left: 5px;
 }
 
 .nav-toggle {
-  border-color: var(--line);
+    border-color: var(--line);
 }
 
 .page-content {
-  flex: 1 0 auto;
-  width: 100%;
-  padding: 0 0 56px;
+    flex: 1 0 auto;
+    width: 100%;
+    padding: 0 0 56px;
 }

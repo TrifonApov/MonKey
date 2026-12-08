@@ -1,0 +1,41 @@
+<div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content">
+        <div class="modal-header">
+            <div>
+                <p class="section-kicker mb-1" data-category-kicker>NEW CATEGORY</p>
+                <h2 class="modal-title fs-5" id="category-create-title" data-category-title>Create a category</h2>
+            </div>
+            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+        </div>
+        <form action="" method="post" novalidate>
+            @Html.AntiForgeryToken()
+            <div class="modal-body">
+                <div class="alert alert-danger d-none" role="alert" data-form-error></div>
+                <div class="mb-3">
+                    <label class="form-label" for="category-name">Name</label>
+                    <input class="form-control" id="category-name" name="Name" type="text" minlength="3" maxlength="15" required />
+                    <div class="invalid-feedback" data-validation-for="Name"></div>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label" for="category-type">Type</label>
+                    <select class="form-select" id="category-type" name="CategoryType" required>
+                        <option value="">Select type</option>
+                        <option value="Outcome">Outcome</option>
+                        <option value="Income">Income</option>
+                    </select>
+                    <div class="invalid-feedback" data-validation-for="CategoryType"></div>
+                </div>
+                <div class="mb-3">
+                    <span class="form-label d-block">Icon</span>
+                    <input id="category-icon-id" name="IconId" type="hidden" />
+                    <div class="category-icon-grid" data-icon-grid aria-label="Choose an icon"></div>
+                    <div class="invalid-feedback" data-validation-for="IconId"></div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+                <button type="submit" class="btn btn-primary" data-submit-category>Create category</button>
+            </div>
+        </form>
+    </div>
+</div>

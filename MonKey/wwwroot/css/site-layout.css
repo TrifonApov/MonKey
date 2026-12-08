@@ -221,12 +221,12 @@
 
 @media (max-width: 420px) {
   .brand-tagline {
-    font-size: 9px;
+    font-size: 11px;
   }
 
   .brand-mark {
-    width: 39px;
-    height: 39px;
+    width: 58.5px;
+    height: 58.5px;
   }
 
   .dashboard-page {
