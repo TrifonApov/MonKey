@@ -21,40 +21,22 @@
         </div>
     </section>
 
-    <section class="transaction-balances" aria-label="Euro account balances">
-        <article class="transaction-balance-total">
-            <span class="transaction-balance-label">TOTAL IN EUR</span>
-            <h2>All euro accounts</h2>
-            <p>@Model.EurTotalBalance.ToString("N2") EUR</p>
-        </article>
-        @if (Model.EurAccounts.Any())
-        {
-            <div class="transaction-account-grid">
-                @foreach (var account in Model.EurAccounts)
+    <div class="transaction-layout">
+        <main class="transaction-content">
+            <nav class="transaction-tabs" aria-label="Transaction period">
+                @foreach (var period in periods)
                 {
-                    <article class="transaction-account-item">
-                        <h3>@account.Name</h3>
-                        <span>@account.Balance.ToString("N2") EUR</span>
-                    </article>
+                    <a class="transaction-tab @(Model.Period == period ? "active" : string.Empty)"
+                       href="@Url.Action("Index", new { period, offset = 0 })"
+                       aria-current="@(Model.Period == period ? "page" : null)">@period</a>
                 }
+            </nav>
+
+            <div class="transaction-period-bar" aria-label="Selected period: @Model.PeriodLabel">
+                <a class="transaction-period-arrow" href="@Url.Action("Index", new { period = Model.Period, offset = Model.Offset - 1 })" aria-label="Previous @previousLabel">‹</a>
+                <strong>@Model.PeriodLabel</strong>
+                <a class="transaction-period-arrow" href="@Url.Action("Index", new { period = Model.Period, offset = Model.Offset + 1 })" aria-label="Next @previousLabel">›</a>
             </div>
-        }
-    </section>
-
-    <nav class="transaction-tabs" aria-label="Transaction period">
-        @foreach (var period in periods)
-        {
-            <a class="transaction-tab @(Model.Period == period ? "active" : string.Empty)"
-               href="@Url.Action("Index", new { period, offset = 0 })"
-               aria-current="@(Model.Period == period ? "page" : null)">@period</a>
-        }
-    </nav>
-
-    <div class="transaction-period-bar" aria-label="Selected period: @Model.PeriodLabel">
-        <a class="transaction-period-arrow" href="@Url.Action("Index", new { period = Model.Period, offset = Model.Offset - 1 })" aria-label="Previous @previousLabel">‹</a>
-        <strong>@Model.PeriodLabel</strong>
-        <a class="transaction-period-arrow" href="@Url.Action("Index", new { period = Model.Period, offset = Model.Offset + 1 })" aria-label="Next @previousLabel">›</a>
-    </div>
 
     @if (Model.Transactions.Any())
     {
@@ -102,18 +84,52 @@
                     </div>
                 </article>
             }
-        </section>
-    }
-    else
-    {
-        <section class="transaction-empty-state" aria-labelledby="empty-transactions-title">
-            <h2 id="empty-transactions-title">No transactions for this period</h2>
-            <p>Try another date range or add a new transaction to keep your money activity up to date.</p>
-        </section>
-    }
-</div>
+                </section>
+            }
+            else
+            {
+                <section class="transaction-empty-state" aria-labelledby="empty-transactions-title">
+                    <h2 id="empty-transactions-title">No transactions for this period</h2>
+                    <p>Try another date range or add a new transaction to keep your money activity up to date.</p>
+                </section>
+            }
+        </main>
+        @if (Model.CurrencyBalances.Any())
+                {
+                    <aside class="transaction-sidebar" aria-label="Account overview">
+                        <section class="transaction-summary-section" aria-label="Totals by currency">
+                            <h2 class="transaction-section-heading">Totals</h2>
+                            <div class="transaction-balance-grid">
+                                @foreach (var currencyBalance in Model.CurrencyBalances)
+                                {
+                                    <article class="transaction-balance-total">
+                                        <span class="transaction-balance-label">TOTAL IN @currencyBalance.CurrencyCode</span>
+                                        <p>@currencyBalance.TotalBalance.ToString("N2") @currencyBalance.CurrencyCode</p>
+                                    </article>
+                                }
+                            </div>
+                        </section>
+                        <section class="transaction-account-section" aria-label="Accounts">
+                            <h2 class="transaction-section-heading">Accounts</h2>
+                            <div class="transaction-account-grid">
+                                @foreach (var currencyBalance in Model.CurrencyBalances)
+                                {
+                                    @foreach (var account in currencyBalance.Accounts)
+                                    {
+                                        <a class="transaction-account-item" asp-controller="Account" asp-action="Details" asp-route-accountId="@account.Id">
+                                            <h3>@account.Name</h3>
+                                            <span>@account.Balance.ToString("N2") @currencyBalance.CurrencyCode</span>
+                                        </a>
+                                    }
+                                }
+                            </div>
+                        </section>
+                    </aside>
+                }
+            </div>
+        </div>
 
-<template id="transaction-create-modal-template">
+        <template id="transaction-create-modal-template">
     <partial name="_CreateTransactionModal" />
 </template>
 <template id="transfer-modal-template">

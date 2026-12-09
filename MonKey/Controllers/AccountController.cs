@@ -1,6 +1,7 @@
 ﻿namespace MonKey.Controllers
 {
     using AutoMapper;
+    using GCommon;
     using Microsoft.AspNetCore.Mvc;
     using MonKey.GCommon.Exceptions;
     using Services.Core.Contracts;
@@ -10,6 +11,7 @@
     using Web.ViewModels.Account;
     using Web.ViewModels.Currency;
     using static GCommon.OutputMessages.Account;
+    using static GCommon.OutputMessages.User;
 
     public class AccountController : BaseController
     {
@@ -27,8 +29,7 @@
         [HttpGet]
         public async Task<IActionResult> Index()
         {
-            Guid userId = GetUserGuid()
-                          ?? throw new InvalidOperationException("The authenticated user has no identifier.");
+            Guid userId = GetUserGuid();
 
             IEnumerable<AccountDto> accounts = await accountService
                 .GetAllUserAccountsOrderByNameAsync(userId);
@@ -84,8 +85,7 @@
         [HttpPost]
         public async Task<IActionResult> Create(AccountFormViewModel model)
         {
-            Guid userId = GetUserGuid()
-                          ?? throw new InvalidOperationException("The authenticated user has no identifier.");
+            Guid userId = GetUserGuid();
 
             if (model.CurrencyId == Guid.Empty)
             {

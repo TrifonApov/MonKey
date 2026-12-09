@@ -5,6 +5,8 @@ namespace MonKey.Web.ViewModels.Transaction
 
     public class TransactionAccountViewModel : IMapFrom<TransactionAccountDto>
     {
+        public Guid Id { get; set; }
+
         public string Name { get; set; } = null!;
 
         public decimal Balance { get; set; }

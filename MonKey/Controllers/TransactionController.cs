@@ -3,7 +3,6 @@ namespace MonKey.Controllers
     using AutoMapper;
     using Microsoft.AspNetCore.Mvc;
     using MonKey.Data.Models;
-    using MonKey.GCommon;
     using MonKey.Services.Core.Contracts;
     using MonKey.Services.Models.Transaction;
     using MonKey.Web.ViewModels.Transaction;
@@ -28,8 +27,9 @@ namespace MonKey.Controllers
                 return BadRequest();
             }
 
-            string selectedPeriod = TransactionPeriods.FirstOrDefault(value =>
-                string.Equals(value, period, StringComparison.OrdinalIgnoreCase)) ?? "Today";
+            string selectedPeriod = TransactionPeriods
+                .FirstOrDefault(value => string.Equals(value, period, StringComparison.OrdinalIgnoreCase)) ?? "Today";
+
             DateTime today = DateTime.Today;
             DateTime from;
             DateTime to;
@@ -44,15 +44,22 @@ namespace MonKey.Controllers
                 return BadRequest();
             }
 
-            Guid userId = GetUserGuid()
-                          ?? throw new InvalidOperationException("The authenticated user has no identifier.");
+            Guid userId = GetUserGuid();
 
             IEnumerable<TransactionDto> transactions = await transactionService
                 .GetUserTransactionsAsync(userId, from, to);
             IEnumerable<TransactionViewModel> transactionViewModels = CreateTransactionViewModels(transactions);
             IEnumerable<TransactionAccountDto> accounts = await transactionService.GetUserAccountsAsync(userId);
-            IEnumerable<TransactionAccountDto> eurAccounts = accounts
-                .Where(account => string.Equals(account.CurrencyCode, "EUR", StringComparison.OrdinalIgnoreCase))
+            IEnumerable<TransactionCurrencyBalanceViewModel> currencyBalances = accounts
+                .Where(account => account.Balance != 0)
+                .GroupBy(account => account.CurrencyCode, StringComparer.OrdinalIgnoreCase)
+                .OrderBy(group => group.Key, StringComparer.OrdinalIgnoreCase)
+                .Select(group => new TransactionCurrencyBalanceViewModel
+                {
+                    CurrencyCode = group.Key,
+                    TotalBalance = group.Sum(account => account.Balance),
+                    Accounts = mapper.Map<IEnumerable<TransactionAccountViewModel>>(group)
+                })
                 .ToArray();
 
             TransactionIndexViewModel model = new()
@@ -60,8 +67,7 @@ namespace MonKey.Controllers
                 Period = selectedPeriod,
                 Offset = offset,
                 PeriodLabel = label,
-                EurAccounts = mapper.Map<IEnumerable<TransactionAccountViewModel>>(eurAccounts),
-                EurTotalBalance = eurAccounts.Sum(account => account.Balance),
+                CurrencyBalances = currencyBalances,
                 Transactions = transactionViewModels
             };
 
@@ -71,8 +77,7 @@ namespace MonKey.Controllers
         [HttpGet]
         public async Task<IActionResult> Transfer(Guid? sourceAccountId = null, string returnTo = "Transactions")
         {
-            Guid userId = GetUserGuid()
-                          ?? throw new InvalidOperationException("The authenticated user has no identifier.");
+            Guid userId = GetUserGuid();
             IEnumerable<TransactionAccountDto> accounts = await transactionService.GetUserAccountsAsync(userId);
             return Json(new { accounts, sourceAccountId, returnTo });
         }
@@ -80,11 +85,16 @@ namespace MonKey.Controllers
         [HttpPost]
         public async Task<IActionResult> Transfer(TransferFormViewModel model)
         {
-            Guid userId = GetUserGuid()
-                          ?? throw new InvalidOperationException("The authenticated user has no identifier.");
-            IEnumerable<TransactionAccountDto> accounts = await transactionService.GetUserAccountsAsync(userId);
-            TransactionAccountDto? source = accounts.FirstOrDefault(account => account.Id == model.SourceAccountId);
-            TransactionAccountDto? destination = accounts.FirstOrDefault(account => account.Id == model.DestinationAccountId);
+            Guid userId = GetUserGuid();
+
+            IEnumerable<TransactionAccountDto> accounts = await transactionService
+                .GetUserAccountsAsync(userId);
+
+            TransactionAccountDto? source = accounts
+                .FirstOrDefault(account => account.Id == model.SourceAccountId);
+
+            TransactionAccountDto? destination = accounts
+                .FirstOrDefault(account => account.Id == model.DestinationAccountId);
 
             if (source == null)
             {
@@ -130,7 +140,8 @@ namespace MonKey.Controllers
                 });
             }
 
-            bool created = await transactionService.CreateTransferAsync(userId, CreateTransferDtoFrom(model, exchangeRate));
+            bool created = await transactionService
+                .CreateTransferAsync(userId, CreateTransferDtoFrom(model, exchangeRate));
             if (!created)
             {
                 return BadRequest(new { errors = new Dictionary<string, string[]> { [nameof(model.SourceAccountId)] = ["Could not create the transfer. Check the selected accounts."] } });
@@ -147,8 +158,8 @@ namespace MonKey.Controllers
                 return BadRequest();
             }
 
-            Guid userId = GetUserGuid()
-                          ?? throw new InvalidOperationException("The authenticated user has no identifier.");
+            Guid userId = GetUserGuid();
+                          
             TransferTransactionDto? transfer = await transactionService.GetUserTransferAsync(userId, transferId);
             if (transfer == null)
             {
@@ -167,8 +178,7 @@ namespace MonKey.Controllers
                 return BadRequest();
             }
 
-            Guid userId = GetUserGuid()
-                          ?? throw new InvalidOperationException("The authenticated user has no identifier.");
+            Guid userId = GetUserGuid();
             IEnumerable<TransactionAccountDto> accounts = await transactionService.GetUserAccountsAsync(userId);
             TransactionAccountDto? source = accounts.FirstOrDefault(account => account.Id == model.SourceAccountId);
             TransactionAccountDto? destination = accounts.FirstOrDefault(account => account.Id == model.DestinationAccountId);
@@ -234,8 +244,7 @@ namespace MonKey.Controllers
                 return BadRequest();
             }
 
-            Guid userId = GetUserGuid()
-                          ?? throw new InvalidOperationException("The authenticated user has no identifier.");
+            Guid userId = GetUserGuid();
             bool deleted = await transactionService.DeleteTransferAsync(userId, transferId);
             if (!deleted)
             {
@@ -255,8 +264,7 @@ namespace MonKey.Controllers
         [HttpGet]
         public async Task<IActionResult> Create()
         {
-            Guid userId = GetUserGuid()
-                          ?? throw new InvalidOperationException("The authenticated user has no identifier.");
+            Guid userId = GetUserGuid();
 
             IEnumerable<TransactionAccountDto> accounts = await transactionService
                 .GetUserAccountsAsync(userId);
@@ -269,8 +277,7 @@ namespace MonKey.Controllers
         [HttpPost]
         public async Task<IActionResult> Create(TransactionFormViewModel model)
         {
-            Guid userId = GetUserGuid()
-                          ?? throw new InvalidOperationException("The authenticated user has no identifier.");
+            Guid userId = GetUserGuid();
 
             AddTransactionValidationErrors(model);
 
@@ -315,8 +322,7 @@ namespace MonKey.Controllers
                 return BadRequest();
             }
 
-            Guid userId = GetUserGuid()
-                          ?? throw new InvalidOperationException("The authenticated user has no identifier.");
+            Guid userId = GetUserGuid();
            
             TransactionDto? transaction = await transactionService
                 .GetUserTransactionAsync(userId, transactionId);
@@ -348,8 +354,7 @@ namespace MonKey.Controllers
                 return BadRequest();
             }
 
-            Guid userId = GetUserGuid()
-                          ?? throw new InvalidOperationException("The authenticated user has no identifier.");
+            Guid userId = GetUserGuid();
             
             AddTransactionValidationErrors(model);
 
@@ -397,8 +402,7 @@ namespace MonKey.Controllers
             string selectedPeriod = TransactionPeriods.FirstOrDefault(value =>
                 string.Equals(value, period, StringComparison.OrdinalIgnoreCase)) ?? "Today";
             
-            Guid userId = GetUserGuid()
-                          ?? throw new InvalidOperationException("The authenticated user has no identifier.");
+            Guid userId = GetUserGuid();
             
             bool deleted = await transactionService
                 .DeleteTransactionAsync(userId, transactionId);

@@ -8,9 +8,7 @@ namespace MonKey.Web.ViewModels.Transaction
 
         public string PeriodLabel { get; set; } = null!;
 
-        public IEnumerable<TransactionAccountViewModel> EurAccounts { get; set; } = [];
-
-        public decimal EurTotalBalance { get; set; }
+        public IEnumerable<TransactionCurrencyBalanceViewModel> CurrencyBalances { get; set; } = [];
 
         public IEnumerable<TransactionViewModel> Transactions { get; set; } = [];
     }
