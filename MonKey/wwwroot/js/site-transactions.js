@@ -200,6 +200,7 @@ function renderTransactionCategoryButtons(categories, selectedCategoryId, contai
     const button = document.createElement('button');
     button.className = 'transaction-category-option';
     button.type = 'button';
+    button.title = category.name;
     button.setAttribute('aria-label', `Select ${category.name} category`);
     button.setAttribute('aria-pressed', String(category.id === selectedCategoryId));
     if (category.id === selectedCategoryId) {

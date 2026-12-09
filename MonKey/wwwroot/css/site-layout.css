@@ -40,8 +40,8 @@
 }
 
 .password-toggle {
-  border-color: var(--line);
-  border-radius: 0 10px 10px 0;
+  border: 2px solid var(--line);
+  border-radius: 0 20px 20px 0;
   color: var(--muted-dark);
   background: var(--surface);
 }
@@ -53,17 +53,25 @@
 }
 
 .password-toggle svg {
-  width: 20px;
-  height: 20px;
+  width: 40px;
+  height: 40px;
   fill: none;
   stroke: currentColor;
-  stroke-width: 1.75;
+  stroke-width: 3.5;
   stroke-linecap: round;
   stroke-linejoin: round;
 }
 
 .password-toggle[aria-pressed="true"] .password-eye-slash {
   display: block;
+}
+
+.btn-close {
+  width: 2em;
+  height: 2em;
+  border: 2px solid var(--line);
+  border-radius: 8px;
+  background-size: 100%;
 }
 
 .form-control:focus,

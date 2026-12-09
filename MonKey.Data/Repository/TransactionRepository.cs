@@ -20,6 +20,7 @@ namespace MonKey.Data.Repository
                 .Include(transaction => transaction.Account)
                     .ThenInclude(account => account.Currency)
                 .Include(transaction => transaction.Category)
+                    .ThenInclude(category => category!.Icon)
                 .AsNoTracking()
                 .OrderByDescending(transaction => transaction.DateCreated)
                 .ToArrayAsync();

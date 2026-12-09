@@ -61,19 +61,21 @@
 .category-card-icon,
 .category-empty-icon {
   display: grid;
-  width: 42px;
-  height: 42px;
+  width: 84px;
+  height: 84px;
   flex: 0 0 auto;
   place-items: center;
   overflow: hidden;
+  border: 2px solid currentColor;
   border-radius: 14px;
-  font-size: 18px;
+  font-size: 36px;
   font-weight: 700;
 }
 
 .category-card-icon img {
   width: 100%;
   height: 100%;
+  border-radius: inherit;
   object-fit: cover;
 }
 
@@ -118,7 +120,7 @@
 
 .category-empty-icon {
   margin: 0 auto 17px;
-  font-size: 23px;
+  font-size: 46px;
 }
 
 .category-empty-state h2 {
@@ -204,8 +206,10 @@
 }
 
 .category-icon-option img {
-  width: 30px;
-  height: 30px;
+  width: 60px;
+  height: 60px;
+  border: 2px solid var(--line);
+  border-radius: 10px;
   object-fit: contain;
 }
 

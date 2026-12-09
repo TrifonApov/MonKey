@@ -48,7 +48,20 @@
                     || (isTransfer && transaction.Amount < 0);
                 <article class="transaction-list-row">
                     <div class="transaction-list-primary">
-                        <span class="transaction-list-icon @(isOutcome ? "outcome" : string.Empty)" aria-hidden="true">@(isTransfer ? "⇄" : isOutcome ? "−" : "+")</span>
+                        <span class="transaction-list-icon @(isOutcome ? "outcome" : string.Empty)" aria-hidden="true">
+                            @if (isTransfer)
+                            {
+                                <span>⇄</span>
+                            }
+                            else if (!string.IsNullOrWhiteSpace(transaction.CategoryIconUrl))
+                            {
+                                <img src="@Url.Content(transaction.CategoryIconUrl)" alt="" />
+                            }
+                            else
+                            {
+                                <span>✳</span>
+                            }
+                        </span>
                         <div class="transaction-list-title">
                             <strong>@(isTransfer ? $"Transfer {(transaction.IsOutgoingTransfer ? "to" : "from")} {transaction.CounterpartAccountName}" : string.IsNullOrWhiteSpace(transaction.Description) ? transaction.CategoryName : transaction.Description)</strong>
                             <span>@transaction.DateCreated.ToString("h:mm tt")@(isTransfer && !string.IsNullOrWhiteSpace(transaction.Description) ? $" · {transaction.Description}" : string.Empty)</span>
@@ -94,10 +107,36 @@
                 </section>
             }
         </main>
-        @if (Model.CurrencyBalances.Any())
+        @if (Model.CurrencyBalances.Any() || Model.PeriodBalances.Any())
+        {
+            <aside class="transaction-sidebar" aria-label="Account and period overview">
+                @if (Model.PeriodBalances.Any())
                 {
-                    <aside class="transaction-sidebar" aria-label="Account overview">
-                        <section class="transaction-summary-section" aria-label="Totals by currency">
+                    <section class="transaction-summary-section transaction-period-summary" aria-label="Balance for selected period">
+                        <h2 class="transaction-section-heading">Period balance</h2>
+                        @foreach (var periodBalance in Model.PeriodBalances)
+                        {
+                            <div class="transaction-period-balance">
+                                <div class="transaction-period-currency">@periodBalance.CurrencyCode</div>
+                                <div class="transaction-period-stat">
+                                    <span>Income</span>
+                                    <strong class="income">+@periodBalance.TotalIncome.ToString("N2") @periodBalance.CurrencyCode</strong>
+                                </div>
+                                <div class="transaction-period-stat">
+                                    <span>Expenses</span>
+                                    <strong class="expense">−@periodBalance.TotalExpenses.ToString("N2") @periodBalance.CurrencyCode</strong>
+                                </div>
+                                <div class="transaction-period-stat difference">
+                                    <span>Difference</span>
+                                    <strong class="@(periodBalance.Difference < 0 ? "expense" : "income")">@(periodBalance.Difference >= 0 ? "+" : "−")@Math.Abs(periodBalance.Difference).ToString("N2") @periodBalance.CurrencyCode</strong>
+                                </div>
+                            </div>
+                        }
+                    </section>
+                }
+                @if (Model.CurrencyBalances.Any())
+                {
+                <section class="transaction-summary-section" aria-label="Totals by currency">
                             <h2 class="transaction-section-heading">Totals</h2>
                             <div class="transaction-balance-grid">
                                 @foreach (var currencyBalance in Model.CurrencyBalances)
@@ -109,21 +148,25 @@
                                 }
                             </div>
                         </section>
-                        <section class="transaction-account-section" aria-label="Accounts">
-                            <h2 class="transaction-section-heading">Accounts</h2>
-                            <div class="transaction-account-grid">
-                                @foreach (var currencyBalance in Model.CurrencyBalances)
-                                {
-                                    @foreach (var account in currencyBalance.Accounts)
+                        }
+                        @if (Model.CurrencyBalances.Any())
+                        {
+                            <section class="transaction-account-section" aria-label="Accounts">
+                                <h2 class="transaction-section-heading">Accounts</h2>
+                                <div class="transaction-account-grid">
+                                    @foreach (var currencyBalance in Model.CurrencyBalances)
                                     {
-                                        <a class="transaction-account-item" asp-controller="Account" asp-action="Details" asp-route-accountId="@account.Id">
-                                            <h3>@account.Name</h3>
-                                            <span>@account.Balance.ToString("N2") @currencyBalance.CurrencyCode</span>
-                                        </a>
+                                        @foreach (var account in currencyBalance.Accounts)
+                                        {
+                                            <a class="transaction-account-item" asp-controller="Account" asp-action="Details" asp-route-accountId="@account.Id">
+                                                <h3>@account.Name</h3>
+                                                <span>@account.Balance.ToString("N2") @currencyBalance.CurrencyCode</span>
+                                            </a>
+                                        }
                                     }
-                                }
-                            </div>
-                        </section>
+                                </div>
+                            </section>
+                        }
                     </aside>
                 }
             </div>

@@ -31,5 +31,7 @@ namespace MonKey.Web.ViewModels.Transaction
         public string CurrencyCode { get; set; } = null!;
 
         public string CategoryName { get; set; } = null!;
+
+        public string? CategoryIconUrl { get; set; }
     }
 }

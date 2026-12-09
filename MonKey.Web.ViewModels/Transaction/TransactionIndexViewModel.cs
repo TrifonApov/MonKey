@@ -10,6 +10,8 @@ namespace MonKey.Web.ViewModels.Transaction
 
         public IEnumerable<TransactionCurrencyBalanceViewModel> CurrencyBalances { get; set; } = [];
 
+        public IEnumerable<TransactionPeriodBalanceViewModel> PeriodBalances { get; set; } = [];
+
         public IEnumerable<TransactionViewModel> Transactions { get; set; } = [];
     }
 }

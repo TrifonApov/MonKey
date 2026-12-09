@@ -46,8 +46,8 @@ namespace MonKey.Controllers
 
             Guid userId = GetUserGuid();
 
-            IEnumerable<TransactionDto> transactions = await transactionService
-                .GetUserTransactionsAsync(userId, from, to);
+            TransactionDto[] transactions = (await transactionService
+                .GetUserTransactionsAsync(userId, from, to)).ToArray();
             IEnumerable<TransactionViewModel> transactionViewModels = CreateTransactionViewModels(transactions);
             IEnumerable<TransactionAccountDto> accounts = await transactionService.GetUserAccountsAsync(userId);
             IEnumerable<TransactionCurrencyBalanceViewModel> currencyBalances = accounts
@@ -62,12 +62,41 @@ namespace MonKey.Controllers
                 })
                 .ToArray();
 
+            IEnumerable<TransactionPeriodBalanceViewModel> periodBalances = accounts
+                .Select(account => account.CurrencyCode)
+                .Concat(transactions.Select(transaction => transaction.CurrencyCode))
+                .Distinct(StringComparer.OrdinalIgnoreCase)
+                .OrderBy(currencyCode => currencyCode, StringComparer.OrdinalIgnoreCase)
+                .Select(currencyCode =>
+                {
+                    TransactionDto[] currencyTransactions = transactions
+                        .Where(transaction => string.Equals(transaction.CurrencyCode, currencyCode, StringComparison.OrdinalIgnoreCase)
+                            && transaction.TransactionType is TransactionType.Income or TransactionType.Outcome)
+                        .ToArray();
+                    decimal totalIncome = currencyTransactions
+                        .Where(transaction => transaction.TransactionType == TransactionType.Income)
+                        .Sum(transaction => Math.Abs(transaction.Amount));
+                    decimal totalExpenses = currencyTransactions
+                        .Where(transaction => transaction.TransactionType == TransactionType.Outcome)
+                        .Sum(transaction => Math.Abs(transaction.Amount));
+
+                    return new TransactionPeriodBalanceViewModel
+                    {
+                        CurrencyCode = currencyCode,
+                        TotalIncome = totalIncome,
+                        TotalExpenses = totalExpenses,
+                        Difference = totalIncome - totalExpenses
+                    };
+                })
+                .ToArray();
+
             TransactionIndexViewModel model = new()
             {
                 Period = selectedPeriod,
                 Offset = offset,
                 PeriodLabel = label,
                 CurrencyBalances = currencyBalances,
+                PeriodBalances = periodBalances,
                 Transactions = transactionViewModels
             };
 

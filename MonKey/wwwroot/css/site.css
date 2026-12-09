@@ -177,7 +177,16 @@ a {
 }
 
 .nav-toggle {
-    border-color: var(--line);
+    width: 64px;
+    height: 64px;
+    padding: 0.25rem;
+    border: 2px solid var(--line);
+    border-radius: 12px;
+}
+
+.nav-toggle .navbar-toggler-icon {
+    width: 3rem;
+    height: 3rem;
 }
 
 .page-content {

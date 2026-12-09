@@ -149,14 +149,15 @@
 
 .account-card-icon {
   display: grid;
-  width: 42px;
-  height: 42px;
+  width: 84px;
+  height: 84px;
   flex: 0 0 auto;
   place-items: center;
+  border: 2px solid var(--orange-deep);
   border-radius: 14px;
   color: var(--orange-deep);
   background: var(--orange-soft);
-  font-size: 19px;
+  font-size: 38px;
   font-weight: 700;
 }
 
@@ -225,14 +226,15 @@
 
 .account-empty-icon {
   display: grid;
-  width: 54px;
-  height: 54px;
+  width: 108px;
+  height: 108px;
   margin: 0 auto 17px;
   place-items: center;
+  border: 2px solid var(--orange-deep);
   border-radius: 18px;
   color: var(--orange-deep);
   background: var(--orange-soft);
-  font-size: 25px;
+  font-size: 50px;
 }
 
 .account-empty-state h2 {
