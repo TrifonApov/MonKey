@@ -8,7 +8,7 @@
         Task<IEnumerable<CategoryDto>> GetAllCategoriesAsync();
         Task<IEnumerable<CategoryIconDto>> GetAllIconsAsync();
         Task<CategoryDto?> GetCategoryByIdAsync(Guid categoryId);
-        Task CreateCategoryAsync(CategoryDto categoryDto);
+        Task<CategoryDto> CreateCategoryAsync(CategoryDto categoryDto);
         Task UpdateCategoryAsync(Guid categoryId, CategoryDto categoryDto);
         Task DeleteCategoryAsync(Guid categoryId);
     }

@@ -12,6 +12,8 @@ namespace MonKey.Data.Repository.Contracts
 
         Task<IEnumerable<Category>> GetCategoriesAsync();
 
+        Task<IDictionary<Guid, int>> GetCategoryTransactionCountsAsync();
+
         Task<bool> CreateTransactionAsync(Guid userId, Transaction transaction);
 
         Task<bool> UpdateTransactionAsync(Guid userId, Guid transactionId, Transaction transaction);

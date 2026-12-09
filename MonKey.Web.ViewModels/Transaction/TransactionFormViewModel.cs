@@ -10,7 +10,7 @@ namespace MonKey.Web.ViewModels.Transaction
     {
         [Required]
         [EnumDataType(typeof(TransactionType))]
-        public TransactionType TransactionType { get; set; } = TransactionType.Income;
+        public TransactionType TransactionType { get; set; } = TransactionType.Outcome;
 
         [Required]
         [ModelBinder(BinderType = typeof(CultureAwareDecimalModelBinder))]

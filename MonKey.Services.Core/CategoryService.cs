@@ -49,7 +49,7 @@
             return category == null ? null : mapper.Map<CategoryDto>(category);
         }
 
-        public async Task CreateCategoryAsync(CategoryDto categoryDto)
+        public async Task<CategoryDto> CreateCategoryAsync(CategoryDto categoryDto)
         {
             Category category = mapper
                 .Map<Category>(categoryDto);
@@ -59,6 +59,8 @@
             {
                 throw new EntityPersistFailureException(CreateCategoryFailureMessage);
             }
+
+            return mapper.Map<CategoryDto>(category);
         }
 
         public async Task UpdateCategoryAsync(Guid categoryId, CategoryDto categoryDto)

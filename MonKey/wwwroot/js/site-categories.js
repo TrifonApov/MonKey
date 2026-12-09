@@ -1,4 +1,4 @@
-async function openCategoryCreateModal(createUrl) {
+async function openCategoryCreateModal(createUrl, onCreated = null, initialCategoryType = null) {
   try {
     const response = await fetch(createUrl, { headers: { Accept: 'application/json' } });
     if (!response.ok) {
@@ -6,7 +6,7 @@ async function openCategoryCreateModal(createUrl) {
     }
 
     const icons = await response.json();
-    showCategoryCreateModal(createUrl, icons);
+    showCategoryCreateModal(createUrl, icons, null, false, null, onCreated, initialCategoryType);
   } catch (error) {
     showCategoryMessage(error instanceof Error ? error.message : 'Could not load the category form. Please try again.');
   }
@@ -26,7 +26,7 @@ async function openCategoryEditModal(editUrl) {
   }
 }
 
-function showCategoryCreateModal(createUrl, icons, category = null, isEdit = false, deleteUrl = null) {
+function showCategoryCreateModal(createUrl, icons, category = null, isEdit = false, deleteUrl = null, onCreated = null, initialCategoryType = null) {
   const template = document.querySelector('#category-create-modal-template');
   if (!(template instanceof HTMLTemplateElement)) {
     showCategoryMessage('Could not load the category form. Please try again.');
@@ -56,6 +56,8 @@ function showCategoryCreateModal(createUrl, icons, category = null, isEdit = fal
     form.querySelector('#category-type').value = typeof category.categoryType === 'number'
       ? ['', 'Income', 'Outcome'][category.categoryType]
       : category.categoryType;
+  } else if (initialCategoryType) {
+    form.querySelector('#category-type').value = initialCategoryType;
   }
 
   icons.forEach((icon) => {
@@ -154,6 +156,12 @@ function showCategoryCreateModal(createUrl, icons, category = null, isEdit = fal
         return;
       }
 
+      if (typeof onCreated === 'function') {
+        modalElement.addEventListener('hidden.bs.modal', () => onCreated(result.categoryId), { once: true });
+        bootstrap.Modal.getOrCreateInstance(modalElement).hide();
+        return;
+      }
+
       window.location.assign(result.redirectUrl);
     } catch {
       const formError = form.querySelector('[data-form-error]');
@@ -224,11 +232,16 @@ function displayCategoryFormErrors(form, errors) {
 }
 
 function showCategoryMessage(message) {
+  const page = document.querySelector('.category-page, .transaction-page');
+  if (!page) {
+    return;
+  }
+
   const alert = document.createElement('div');
   alert.className = 'alert alert-danger category-create-alert';
   alert.setAttribute('role', 'alert');
   alert.textContent = message;
-  document.querySelector('.category-page').prepend(alert);
+  page.prepend(alert);
 }
 
 document.addEventListener('click', (event) => {

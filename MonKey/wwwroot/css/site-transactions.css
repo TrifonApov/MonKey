@@ -401,6 +401,98 @@
   margin: 0 0 20px;
 }
 
+.transaction-category-picker,
+.transaction-category-all-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(82px, 1fr));
+  gap: 9px;
+}
+
+.transaction-category-option {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  align-items: center;
+  gap: 7px;
+  padding: 9px 5px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  color: var(--muted-dark);
+  background: #fff;
+  font-size: 10px;
+  font-weight: 600;
+  text-align: center;
+}
+
+.transaction-category-option:hover,
+.transaction-category-option.is-selected {
+  border-color: var(--orange);
+  color: var(--orange-deep);
+  background: var(--orange-soft);
+}
+
+.transaction-category-option img {
+  width: 38px;
+  height: 38px;
+  border-radius: 11px;
+  object-fit: cover;
+}
+
+.transaction-category-option span {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.transaction-category-current {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin-top: 8px;
+  color: var(--muted-dark);
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.transaction-category-current img {
+  width: 23px;
+  height: 23px;
+  border-radius: 7px;
+  object-fit: cover;
+}
+
+.transaction-category-more {
+  margin-top: 9px;
+  padding: 0;
+  border: 0;
+  color: var(--orange-deep);
+  background: transparent;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.transaction-category-more:hover {
+  text-decoration: underline;
+}
+
+.transaction-category-picker-modal .modal-content {
+  border: 1px solid var(--line);
+  border-radius: 17px;
+  box-shadow: 0 22px 70px rgba(62, 42, 25, 0.18);
+}
+
+.transaction-category-picker-modal .modal-title {
+  color: var(--ink);
+  font-family: 'Manrope', 'Segoe UI', sans-serif;
+  font-weight: 700;
+}
+
+.transaction-category-picker-modal .modal-body {
+  max-height: min(60vh, 500px);
+  overflow-y: auto;
+}
+
 @media (max-width: 700px) {
   .account-page-actions,
   .transaction-page-actions {

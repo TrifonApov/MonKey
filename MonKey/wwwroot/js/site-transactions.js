@@ -42,9 +42,14 @@ function showTransactionCreateModal(createUrl, options, transaction = null) {
 
   const form = modalElement.querySelector('form');
   const accountSelect = modalElement.querySelector('#transaction-account');
-  const categorySelect = modalElement.querySelector('#transaction-category');
+  const categoryInput = modalElement.querySelector('#transaction-category');
+  const categoryShortlist = modalElement.querySelector('[data-category-shortlist]');
+  const selectedCategorySummary = modalElement.querySelector('[data-selected-category]');
+  const categoryPickerButton = modalElement.querySelector('[data-open-category-picker]');
+  const transactionTypeSelect = modalElement.querySelector('#transaction-type');
   const formError = form.querySelector('[data-form-error]');
   const isEdit = transaction !== null;
+  let categories = options.categories;
   form.action = createUrl;
 
   if (isEdit) {
@@ -60,13 +65,6 @@ function showTransactionCreateModal(createUrl, options, transaction = null) {
     accountSelect.append(option);
   });
 
-  options.categories.forEach((category) => {
-    const option = document.createElement('option');
-    option.value = category.id;
-    option.textContent = category.name;
-    categorySelect.append(option);
-  });
-
   const dateInput = modalElement.querySelector('#transaction-date');
   const now = new Date();
   dateInput.value = new Date(now.getTime() - now.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
@@ -75,15 +73,70 @@ function showTransactionCreateModal(createUrl, options, transaction = null) {
     modalElement.querySelector('#transaction-type').value = String(transaction.transactionType);
     modalElement.querySelector('#transaction-amount').value = Math.abs(Number(transaction.amount)).toFixed(2);
     accountSelect.value = transaction.accountId;
-    categorySelect.value = transaction.categoryId || '';
+    categoryInput.value = transaction.categoryId || '';
     dateInput.value = new Date(new Date(transaction.dateCreated).getTime() - new Date(transaction.dateCreated).getTimezoneOffset() * 60000).toISOString().slice(0, 16);
     modalElement.querySelector('#transaction-description').value = transaction.description || '';
   }
 
-  if (options.accounts.length === 0 || options.categories.length === 0) {
-    formError.textContent = options.accounts.length === 0
-      ? 'Create an account before adding a transaction.'
-      : 'No transaction categories are available yet.';
+  const getMatchingCategories = () => {
+    const selectedType = transactionTypeSelect.value === '1' ? 'Income' : 'Outcome';
+    return categories.filter((category) => category.categoryType === selectedType);
+  };
+  const renderShortlist = () => {
+    const matchingCategories = getMatchingCategories();
+    renderTransactionCategoryButtons(
+      matchingCategories.slice(0, 5),
+      categoryInput.value,
+      categoryShortlist,
+      (category) => selectTransactionCategory(category, categoryInput, renderShortlist)
+    );
+    renderSelectedTransactionCategory(matchingCategories, categoryInput.value, selectedCategorySummary);
+  };
+  if (!getMatchingCategories().some((category) => category.id === categoryInput.value)) {
+    categoryInput.value = '';
+  }
+  renderShortlist();
+  transactionTypeSelect.addEventListener('change', () => {
+    categoryInput.value = '';
+    renderShortlist();
+  });
+  categoryPickerButton.addEventListener('click', () => {
+    const matchingCategories = getMatchingCategories();
+    const categoryType = transactionTypeSelect.value === '1' ? 'Income' : 'Outcome';
+    showTransactionCategoryPicker(matchingCategories, categoryInput.value, form.dataset.categoryCreateUrl, categoryType, {
+      select: (category) => {
+        selectTransactionCategory(category, categoryInput, renderShortlist);
+      },
+      create: async (categoryId) => {
+        try {
+          const response = await fetch(createUrl, { headers: { Accept: 'application/json' } });
+          if (!response.ok) {
+            throw new Error('Could not reload categories. Please try again.');
+          }
+
+          const refreshedOptions = await response.json();
+          categories = refreshedOptions.categories;
+          const createdCategory = categories.find((category) => category.id === categoryId);
+          if (createdCategory) {
+            const selectedType = transactionTypeSelect.value === '1' ? 'Income' : 'Outcome';
+            if (createdCategory.categoryType !== selectedType) {
+              transactionTypeSelect.value = createdCategory.categoryType === 'Income' ? '1' : '2';
+            }
+          }
+          renderShortlist();
+          if (createdCategory) {
+            selectTransactionCategory(createdCategory, categoryInput, renderShortlist);
+          }
+        } catch (error) {
+          formError.textContent = error instanceof Error ? error.message : 'Could not reload categories. Please try again.';
+          formError.classList.remove('d-none');
+        }
+      }
+    });
+  });
+
+  if (options.accounts.length === 0) {
+    formError.textContent = 'Create an account before adding a transaction.';
     formError.classList.remove('d-none');
     form.querySelector('[data-submit-transaction]').disabled = true;
   }
@@ -93,6 +146,14 @@ function showTransactionCreateModal(createUrl, options, transaction = null) {
     clearTransactionFormErrors(form);
 
     if (!form.reportValidity()) {
+      return;
+    }
+
+    if (!categoryInput.value) {
+      const validationMessage = form.querySelector('[data-validation-for="CategoryId"]');
+      categoryInput.classList.add('is-invalid');
+      validationMessage.textContent = 'Select a category.';
+      validationMessage.classList.add('d-block');
       return;
     }
 
@@ -119,7 +180,7 @@ function showTransactionCreateModal(createUrl, options, transaction = null) {
         : 'Could not create the transaction. Please try again.';
       formError.classList.remove('d-none');
     } finally {
-      if (options.accounts.length > 0 && options.categories.length > 0) {
+      if (options.accounts.length > 0) {
         submitButton.disabled = false;
       }
     }
@@ -128,6 +189,88 @@ function showTransactionCreateModal(createUrl, options, transaction = null) {
   modalElement.addEventListener('shown.bs.modal', () => {
     modalElement.querySelector('#transaction-type').focus();
   }, { once: true });
+  modalElement.addEventListener('hidden.bs.modal', () => modalElement.remove(), { once: true });
+  document.body.append(modalElement);
+  bootstrap.Modal.getOrCreateInstance(modalElement).show();
+}
+
+function renderTransactionCategoryButtons(categories, selectedCategoryId, container, onSelect) {
+  container.replaceChildren();
+  categories.forEach((category) => {
+    const button = document.createElement('button');
+    button.className = 'transaction-category-option';
+    button.type = 'button';
+    button.setAttribute('aria-label', `Select ${category.name} category`);
+    button.setAttribute('aria-pressed', String(category.id === selectedCategoryId));
+    if (category.id === selectedCategoryId) {
+      button.classList.add('is-selected');
+    }
+
+    const image = document.createElement('img');
+    image.src = category.iconUrl;
+    image.alt = '';
+    image.loading = 'lazy';
+    button.append(image);
+
+    const name = document.createElement('span');
+    name.textContent = category.name;
+    button.append(name);
+    button.addEventListener('click', () => onSelect(category));
+    container.append(button);
+  });
+}
+
+function selectTransactionCategory(category, input, renderShortlist) {
+  input.value = category.id;
+  input.classList.remove('is-invalid');
+  const validationMessage = input.form.querySelector('[data-validation-for="CategoryId"]');
+  validationMessage.textContent = '';
+  validationMessage.classList.remove('d-block');
+  renderShortlist();
+}
+
+function renderSelectedTransactionCategory(categories, selectedCategoryId, container) {
+  container.replaceChildren();
+  const category = categories.find((item) => item.id === selectedCategoryId);
+  if (!category || categories.slice(0, 5).some((item) => item.id === category.id)) {
+    container.classList.add('d-none');
+    return;
+  }
+
+  const image = document.createElement('img');
+  image.src = category.iconUrl;
+  image.alt = '';
+  const name = document.createElement('span');
+  name.textContent = `Selected: ${category.name}`;
+  container.append(image, name);
+  container.classList.remove('d-none');
+}
+
+function showTransactionCategoryPicker(categories, selectedCategoryId, createCategoryUrl, categoryType, actions) {
+  const modalElement = document.createElement('div');
+  modalElement.className = 'modal fade transaction-category-picker-modal';
+  modalElement.tabIndex = -1;
+  modalElement.setAttribute('aria-labelledby', 'transaction-category-picker-title');
+  modalElement.setAttribute('aria-hidden', 'true');
+  modalElement.innerHTML = '<div class="modal-dialog modal-dialog-centered"><div class="modal-content"><div class="modal-header"><h2 class="modal-title fs-5" id="transaction-category-picker-title">Choose a category</h2><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button></div><div class="modal-body"><div class="transaction-category-all-list" role="group" aria-label="All categories"></div></div><div class="modal-footer"><button type="button" class="btn btn-outline-secondary me-auto" data-create-transaction-category>Create new category</button><button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Done</button></div></div></div>';
+
+  const categoryList = modalElement.querySelector('.transaction-category-all-list');
+  renderTransactionCategoryButtons(categories, selectedCategoryId, categoryList, (category) => {
+    actions.select(category);
+    bootstrap.Modal.getOrCreateInstance(modalElement).hide();
+  });
+
+  modalElement.querySelector('[data-create-transaction-category]').addEventListener('click', () => {
+    modalElement.addEventListener('hidden.bs.modal', () => {
+      if (typeof window.openCategoryCreateModal !== 'function') {
+        showTransactionMessage('Could not load the category form. Please try again.');
+        return;
+      }
+      window.openCategoryCreateModal(createCategoryUrl, actions.create, categoryType);
+    }, { once: true });
+    bootstrap.Modal.getOrCreateInstance(modalElement).hide();
+  });
+
   modalElement.addEventListener('hidden.bs.modal', () => modalElement.remove(), { once: true });
   document.body.append(modalElement);
   bootstrap.Modal.getOrCreateInstance(modalElement).show();
@@ -171,7 +314,10 @@ document.addEventListener('submit', async (event) => {
 
 function clearTransactionFormErrors(form) {
   form.querySelectorAll('.is-invalid').forEach((input) => input.classList.remove('is-invalid'));
-  form.querySelectorAll('[data-validation-for]').forEach((message) => { message.textContent = ''; });
+  form.querySelectorAll('[data-validation-for]').forEach((message) => {
+    message.textContent = '';
+    message.classList.remove('d-block');
+  });
 
   const formError = form.querySelector('[data-form-error]');
   formError.textContent = '';

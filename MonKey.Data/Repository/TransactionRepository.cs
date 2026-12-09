@@ -49,9 +49,19 @@ namespace MonKey.Data.Repository
         public async Task<IEnumerable<Category>> GetCategoriesAsync()
         {
             return await DbContext.Categories
+                .Include(category => category.Icon)
                 .AsNoTracking()
                 .OrderBy(category => category.Name)
                 .ToArrayAsync();
+        }
+
+        public async Task<IDictionary<Guid, int>> GetCategoryTransactionCountsAsync()
+        {
+            return await DbContext.Transactions
+                .Where(transaction => transaction.CategoryId.HasValue)
+                .GroupBy(transaction => transaction.CategoryId!.Value)
+                .Select(group => new { CategoryId = group.Key, Count = group.Count() })
+                .ToDictionaryAsync(group => group.CategoryId, group => group.Count);
         }
 
         public async Task<bool> CreateTransactionAsync(Guid userId, Transaction transaction)

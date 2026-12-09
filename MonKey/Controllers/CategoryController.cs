@@ -67,9 +67,10 @@
 
             CategoryDto categoryDto = mapper
                 .Map<CategoryDto>(model);
+            CategoryDto createdCategory;
             try
             {
-                await categoryService
+                createdCategory = await categoryService
                     .CreateCategoryAsync(categoryDto);
             }
             catch (EntityPersistFailureException)
@@ -86,7 +87,7 @@
             }
 
 
-            return Ok(new { redirectUrl = Url.Action(nameof(Index)) });
+            return Ok(new { redirectUrl = Url.Action(nameof(Index)), categoryId = createdCategory.Id });
         }
 
         [HttpGet]

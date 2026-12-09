@@ -474,7 +474,7 @@ namespace MonKey.Controllers
         {
             if (model.TransactionType is not (TransactionType.Income or TransactionType.Outcome))
             {
-                ModelState.AddModelError(nameof(model.TransactionType), "Select income or outcome.");
+                ModelState.AddModelError(nameof(model.TransactionType), "Select income or expense.");
             }
 
             if (model.AccountId == Guid.Empty)

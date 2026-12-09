@@ -58,12 +58,20 @@ namespace MonKey.Services.Core
         public async Task<IEnumerable<TransactionCategoryDto>> GetCategoriesAsync()
         {
             IEnumerable<Category> categories = await transactionRepository.GetCategoriesAsync();
+            IDictionary<Guid, int> transactionCounts = await transactionRepository.GetCategoryTransactionCountsAsync();
 
-            return categories.Select(category => new TransactionCategoryDto
-            {
-                Id = category.Id,
-                Name = category.Name
-            }).ToArray();
+            return categories
+                .Select(category => new TransactionCategoryDto
+                {
+                    Id = category.Id,
+                    Name = category.Name,
+                    CategoryType = category.CategoryType.ToString(),
+                    IconUrl = category.Icon.Url,
+                    TransactionsCount = transactionCounts.TryGetValue(category.Id, out int count) ? count : 0
+                })
+                .OrderByDescending(category => category.TransactionsCount)
+                .ThenBy(category => category.Name)
+                .ToArray();
         }
 
         public async Task<bool> CreateTransactionAsync(Guid userId, CreateTransactionDto transactionDto)
