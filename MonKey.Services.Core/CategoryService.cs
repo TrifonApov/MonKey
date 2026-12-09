@@ -75,7 +75,17 @@
 
         public async Task DeleteCategoryAsync(Guid categoryId)
         {
-            throw new NotImplementedException();
+            Category? category = await categoryRepository.GetCategoryByIdAsync(categoryId);
+            if (category == null)
+            {
+                throw new EntityNotFoundException(CategoryNotFoundMessage);
+            }
+
+            bool result = await categoryRepository.DeleteCategoryAsync(category);
+            if (!result)
+            {
+                throw new EntityPersistFailureException(DeleteCategoryFailureMessage);
+            }
         }
     }
 }

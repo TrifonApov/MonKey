@@ -107,8 +107,13 @@
 
             IEnumerable<CategoryIconDto> icons = await categoryService
                 .GetAllIconsAsync();
-            
-            return Json(new { category, icons });
+
+            return Json(new
+            {
+                category,
+                icons,
+                deleteUrl = Url.Action(nameof(Delete), new { categoryId })
+            });
         }
 
         [HttpPost]
@@ -170,6 +175,29 @@
             return Ok(new { redirectUrl = Url.Action(nameof(Index)) });
         }
 
-        
+        [HttpPost]
+        public async Task<IActionResult> Delete(Guid categoryId)
+        {
+            if (categoryId == Guid.Empty)
+            {
+                return BadRequest();
+            }
+
+            try
+            {
+                await categoryService
+                    .DeleteCategoryAsync(categoryId);
+            }
+            catch (EntityNotFoundException)
+            {
+                return NotFound();
+            }
+            catch (EntityPersistFailureException epfe)
+            {
+                return BadRequest(new { message = epfe.Message });
+            }
+
+            return Ok(new { redirectUrl = Url.Action(nameof(Index)) });
+        }
     }
 }

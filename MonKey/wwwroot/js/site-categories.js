@@ -20,13 +20,13 @@ async function openCategoryEditModal(editUrl) {
     }
 
     const result = await response.json();
-    showCategoryCreateModal(editUrl, result.icons, result.category, true);
+    showCategoryCreateModal(editUrl, result.icons, result.category, true, result.deleteUrl);
   } catch (error) {
     showCategoryMessage(error instanceof Error ? error.message : 'Could not load the category for editing. Please try again.');
   }
 }
 
-function showCategoryCreateModal(createUrl, icons, category = null, isEdit = false) {
+function showCategoryCreateModal(createUrl, icons, category = null, isEdit = false, deleteUrl = null) {
   const template = document.querySelector('#category-create-modal-template');
   if (!(template instanceof HTMLTemplateElement)) {
     showCategoryMessage('Could not load the category form. Please try again.');
@@ -49,6 +49,9 @@ function showCategoryCreateModal(createUrl, icons, category = null, isEdit = fal
     modalElement.querySelector('[data-category-kicker]').textContent = 'EDIT CATEGORY';
     modalElement.querySelector('[data-category-title]').textContent = 'Edit category';
     form.querySelector('[data-submit-category]').textContent = 'Save changes';
+    const deleteButton = form.querySelector('[data-delete-category]');
+    deleteButton.classList.remove('d-none');
+    deleteButton.dataset.deleteUrl = deleteUrl;
     form.querySelector('#category-name').value = category.name;
     form.querySelector('#category-type').value = typeof category.categoryType === 'number'
       ? ['', 'Income', 'Outcome'][category.categoryType]
@@ -93,6 +96,34 @@ function showCategoryCreateModal(createUrl, icons, category = null, isEdit = fal
       selectedIcon.click();
     }
   }
+
+  const deleteButton = form.querySelector('[data-delete-category]');
+  deleteButton.addEventListener('click', async () => {
+    if (!window.confirm('Delete this category?')) {
+      return;
+    }
+
+    deleteButton.disabled = true;
+    try {
+      const response = await fetch(deleteButton.dataset.deleteUrl, {
+        method: 'POST',
+        body: new FormData(form),
+        headers: { Accept: 'application/json' }
+      });
+      const result = await response.json().catch(() => ({}));
+
+      if (!response.ok) {
+        throw new Error(result.message || 'Could not delete the category. Please try again.');
+      }
+
+      window.location.assign(result.redirectUrl);
+    } catch (error) {
+      const formError = form.querySelector('[data-form-error]');
+      formError.textContent = error instanceof Error ? error.message : 'Could not delete the category. Please try again.';
+      formError.classList.remove('d-none');
+      deleteButton.disabled = false;
+    }
+  });
 
   form.addEventListener('submit', async (event) => {
     event.preventDefault();

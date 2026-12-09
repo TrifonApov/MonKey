@@ -60,7 +60,9 @@
 
         public async Task<bool> DeleteCategoryAsync(Category category)
         {
-            throw new NotImplementedException();
+            DbContext.Categories.Remove(category);
+            int result = await DbContext.SaveChangesAsync();
+            return result > 0;
         }
     }
 }
