@@ -58,7 +58,7 @@
                 var isTransfer = transaction.TransactionType == MonKey.Data.Models.TransactionType.Transfer;
                 var isOutcome = transaction.TransactionType == MonKey.Data.Models.TransactionType.Outcome
                     || (isTransfer && transaction.Amount < 0);
-                <article class="transaction-list-row">
+                <article class="transaction-list-row @(isTransfer ? "transfer" : string.Empty)">
                     <div class="transaction-list-primary">
                         <span class="transaction-list-icon @(isOutcome ? "outcome" : string.Empty)" aria-hidden="true">
                             @if (isTransfer)
@@ -75,16 +75,26 @@
                             }
                         </span>
                         <div class="transaction-list-title">
-                            <strong>@(isTransfer ? $"Transfer {(transaction.IsOutgoingTransfer ? "to" : "from")} {transaction.CounterpartAccountName}" : string.IsNullOrWhiteSpace(transaction.Description) ? transaction.CategoryName : transaction.Description)</strong>
+                            @if (isTransfer)
+                            {
+                                <strong>Transfer From <b class="transaction-transfer-account source">@transaction.TransferFromAccountName</b> to <b class="transaction-transfer-account destination">@transaction.TransferToAccountName</b></strong>
+                            }
+                            else
+                            {
+                                <strong>@(string.IsNullOrWhiteSpace(transaction.Description) ? transaction.CategoryName : transaction.Description)</strong>
+                            }
                             @if (Model.Period != "Today" || (isTransfer && !string.IsNullOrWhiteSpace(transaction.Description)))
                             {
                                 <span>@(Model.Period != "Today" ? transaction.DateCreated.ToString("MMM d") : string.Empty)@(isTransfer && !string.IsNullOrWhiteSpace(transaction.Description) ? $" · {transaction.Description}" : string.Empty)</span>
                             }
                         </div>
                     </div>
-                    <span class="transaction-list-meta">@(isTransfer ? "Transfer" : transaction.CategoryName)</span>
-                    <span class="transaction-list-meta">@transaction.AccountName</span>
-                    <span class="transaction-list-amount @(isOutcome ? "outcome" : string.Empty)">@(isOutcome ? "−" : "+")@Math.Abs(transaction.Amount).ToString("N2") @transaction.CurrencyCode@(isTransfer && transaction.CounterpartAmount.HasValue ? $" → {transaction.CounterpartAmount.Value:N2} {transaction.CounterpartCurrencyCode}" : string.Empty)</span>
+                    @if (!isTransfer)
+                    {
+                        <span class="transaction-list-meta">@transaction.CategoryName</span>
+                        <span class="transaction-list-meta">@transaction.AccountName</span>
+                    }
+                    <span class="transaction-list-amount @(transaction.TransactionType == MonKey.Data.Models.TransactionType.Outcome ? "outcome" : string.Empty)">@(isOutcome ? "−" : "+")@Math.Abs(transaction.Amount).ToString("N2") @transaction.CurrencyCode</span>
                     <div class="transaction-list-actions">
                         @if (isTransfer && transaction.TransferId.HasValue)
                         {

@@ -468,10 +468,9 @@ namespace MonKey.Controllers
                 TransactionDto? destination = transferGroup.FirstOrDefault(transaction => transaction.Amount > 0);
                 TransactionDto primaryLeg = source ?? transferGroup.First();
                 TransactionViewModel transferViewModel = mapper.Map<TransactionViewModel>(primaryLeg);
-                transferViewModel.IsOutgoingTransfer = primaryLeg.Amount < 0;
-                transferViewModel.CounterpartAccountName = destination?.AccountName ?? (source == null ? "Deleted account" : "Deleted account");
+                transferViewModel.TransferFromAccountName = source?.AccountName ?? "Deleted account";
+                transferViewModel.TransferToAccountName = destination?.AccountName ?? "Deleted account";
                 transferViewModel.CounterpartAmount = destination?.Amount;
-                transferViewModel.CounterpartCurrencyCode = destination?.CurrencyCode;
                 result.Add(transferViewModel);
             }
 

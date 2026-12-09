@@ -10,13 +10,11 @@ namespace MonKey.Web.ViewModels.Transaction
 
         public Guid? TransferId { get; set; }
 
-        public bool IsOutgoingTransfer { get; set; }
+        public string? TransferFromAccountName { get; set; }
 
-        public string? CounterpartAccountName { get; set;}
+        public string? TransferToAccountName { get; set; }
 
         public decimal? CounterpartAmount { get; set; }
-
-        public string? CounterpartCurrencyCode { get; set; }
 
         public TransactionType TransactionType { get; set; }
 
