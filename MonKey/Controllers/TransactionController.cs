@@ -20,9 +20,9 @@ namespace MonKey.Controllers
         }
 
         [HttpGet]
-        public async Task<IActionResult> Index(string? period = "Today", int offset = 0)
+        public async Task<IActionResult> Index(string? period = "Today", int offset = 0, DateTime? date = null)
         {
-            if (offset is < -TransactionPeriodOffsetLimit or > TransactionPeriodOffsetLimit)
+            if (!ModelState.IsValid)
             {
                 return BadRequest();
             }
@@ -31,6 +31,16 @@ namespace MonKey.Controllers
                 .FirstOrDefault(value => string.Equals(value, period, StringComparison.OrdinalIgnoreCase)) ?? "Today";
 
             DateTime today = DateTime.Today;
+            if (selectedPeriod == "Today" && date.HasValue)
+            {
+                offset = (date.Value.Date - today).Days;
+            }
+
+            if (offset is < -TransactionPeriodOffsetLimit or > TransactionPeriodOffsetLimit)
+            {
+                return BadRequest();
+            }
+
             DateTime from;
             DateTime to;
             string label;

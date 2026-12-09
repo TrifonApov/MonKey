@@ -206,6 +206,34 @@
   .transaction-sidebar {
     grid-template-columns: 1fr;
   }
+
+  .transaction-period-bar {
+    gap: 8px;
+  }
+
+  .transaction-period-arrow {
+    width: 44px;
+    height: 52px;
+  }
+
+  .transaction-date-picker {
+    min-width: 0;
+    gap: 4px;
+  }
+
+  .transaction-date-picker label {
+    font-size: 10px;
+  }
+
+  .transaction-date-picker input {
+    width: 130px;
+    padding: 6px 4px;
+    font-size: 10px;
+  }
+
+  .transaction-date-picker button {
+    padding: 6px 8px;
+  }
 }
 
 .transaction-tabs {
@@ -254,6 +282,45 @@
   font-family: 'Manrope', 'Segoe UI', sans-serif;
   font-size: 14px;
   text-align: center;
+}
+
+.transaction-date-picker {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-width: 220px;
+}
+
+.transaction-date-picker label {
+  color: var(--muted-dark);
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.transaction-date-picker input {
+  min-width: 0;
+  padding: 7px 8px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  color: var(--ink);
+  background: #fff;
+  font: inherit;
+  font-size: 11px;
+}
+
+.transaction-date-picker button {
+  padding: 7px 10px;
+  border: 0;
+  border-radius: 8px;
+  color: #fff;
+  background: var(--orange);
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.transaction-date-picker button:hover {
+  background: var(--orange-deep);
 }
 
 .transaction-period-arrow {
@@ -340,15 +407,19 @@
 .transaction-list-title strong,
 .transaction-list-title span {
   display: block;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 
 .transaction-list-title strong {
+  overflow-wrap: anywhere;
   color: var(--ink);
   font-size: 13px;
   font-weight: 700;
+}
+
+.transaction-list-title span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .transaction-list-title span,

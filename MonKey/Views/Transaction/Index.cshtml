@@ -34,7 +34,19 @@
 
             <div class="transaction-period-bar" aria-label="Selected period: @Model.PeriodLabel">
                 <a class="transaction-period-arrow" href="@Url.Action("Index", new { period = Model.Period, offset = Model.Offset - 1 })" aria-label="Previous @previousLabel">‹</a>
-                <strong>@Model.PeriodLabel</strong>
+                @if (Model.Period == "Today")
+                {
+                    <form class="transaction-date-picker" asp-controller="Transaction" asp-action="Index" method="get">
+                        <input type="hidden" name="period" value="Today" />
+                        <label for="transaction-selected-date">Choose date</label>
+                        <input id="transaction-selected-date" type="date" name="date" value="@DateTime.Today.AddDays(Model.Offset).ToString("yyyy-MM-dd")" />
+                        <button type="submit">Go</button>
+                    </form>
+                }
+                else
+                {
+                    <strong>@Model.PeriodLabel</strong>
+                }
                 <a class="transaction-period-arrow" href="@Url.Action("Index", new { period = Model.Period, offset = Model.Offset + 1 })" aria-label="Next @previousLabel">›</a>
             </div>
 
@@ -64,7 +76,10 @@
                         </span>
                         <div class="transaction-list-title">
                             <strong>@(isTransfer ? $"Transfer {(transaction.IsOutgoingTransfer ? "to" : "from")} {transaction.CounterpartAccountName}" : string.IsNullOrWhiteSpace(transaction.Description) ? transaction.CategoryName : transaction.Description)</strong>
-                            <span>@transaction.DateCreated.ToString("h:mm tt")@(isTransfer && !string.IsNullOrWhiteSpace(transaction.Description) ? $" · {transaction.Description}" : string.Empty)</span>
+                            @if (Model.Period != "Today" || (isTransfer && !string.IsNullOrWhiteSpace(transaction.Description)))
+                            {
+                                <span>@(Model.Period != "Today" ? transaction.DateCreated.ToString("MMM d") : string.Empty)@(isTransfer && !string.IsNullOrWhiteSpace(transaction.Description) ? $" · {transaction.Description}" : string.Empty)</span>
+                            }
                         </div>
                     </div>
                     <span class="transaction-list-meta">@(isTransfer ? "Transfer" : transaction.CategoryName)</span>
