@@ -20,9 +20,9 @@ namespace MonKey.Web
             // Add services to the container.
             string connectionString = builder
                                           .Configuration
-                                          .GetConnectionString("MonsterASPNet") ??
+                                          .GetConnectionString("DefaultConnection") ??
                                       throw new InvalidOperationException(
-                                          "Connection string 'MonsterASPNet' not found.");
+                                          "Connection string 'DefaultConnection' not found.");
             
             AutoMapperConfig.RegisterMappings(typeof(AccountDto).Assembly, typeof(AccountViewModel).Assembly);
 
@@ -40,7 +40,7 @@ namespace MonKey.Web
             //TODO: Slug
             //builder.Services.AddSingleton<ISlugGenerator, SlugGenerator>();
 
-            builder.Services.AddDefaultIdentity<ApplicationUser>(options => options.SignIn.RequireConfirmedAccount = true)
+            builder.Services.AddDefaultIdentity<ApplicationUser>()
                 .AddRoles<IdentityRole<Guid>>()
                 .AddEntityFrameworkStores<MonkeyDbContext>();
 
