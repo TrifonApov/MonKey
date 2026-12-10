@@ -12,8 +12,8 @@ using MonKey.Data;
 namespace MonKey.Data.Migrations
 {
     [DbContext(typeof(MonkeyDbContext))]
-    [Migration("20261126110110_IntruduceEntitiesForAccountCurrencyCategoryTransactionAndTransactionType")]
-    partial class IntruduceEntitiesForAccountCurrencyCategoryTransactionAndTransactionType
+    [Migration("20261210082541_InitialCreateOnHostingSite")]
+    partial class InitialCreateOnHostingSite
     {
         /// <inheritdoc />
         protected override void BuildTargetModel(ModelBuilder modelBuilder)
@@ -167,13 +167,17 @@ namespace MonKey.Data.Migrations
                         .HasColumnType("uniqueidentifier")
                         .HasComment("Account's GUID");
 
+                    b.Property<decimal>("Balance")
+                        .HasColumnType("decimal(14,2)")
+                        .HasComment("The Balance of the Account");
+
                     b.Property<Guid>("CurrencyId")
                         .HasColumnType("uniqueidentifier")
                         .HasComment("Account Currency's ID");
 
                     b.Property<string>("Description")
-                        .HasMaxLength(15)
-                        .HasColumnType("nvarchar(15)")
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)")
                         .HasComment("Account's Description (optional)");
 
                     b.Property<bool>("IsDeleted")
@@ -194,7 +198,8 @@ namespace MonKey.Data.Migrations
 
                     b.HasIndex("CurrencyId");
 
-                    b.HasIndex("OwnerId");
+                    b.HasIndex("OwnerId", "Name")
+                        .IsUnique();
 
                     b.ToTable("Accounts");
                 });
@@ -269,6 +274,41 @@ namespace MonKey.Data.Migrations
                     b.ToTable("AspNetUsers", (string)null);
                 });
 
+            modelBuilder.Entity("MonKey.Data.Models.Category", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier")
+                        .HasComment("Category's GUID");
+
+                    b.Property<string>("CategoryType")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)")
+                        .HasComment("Category's Type(Income/Outcome)");
+
+                    b.Property<Guid>("IconId")
+                        .HasColumnType("uniqueidentifier")
+                        .HasComment("Category's Icon");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(15)
+                        .HasColumnType("nvarchar(15)")
+                        .HasComment("Category's Name");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("IconId");
+
+                    b.ToTable("Categories", t =>
+                        {
+                            t.HasComment("The Category of the Transaction Performed");
+
+                            t.HasCheckConstraint("CK_Categories_CategoryType", "[CategoryType] IN (N'Income', N'Outcome')");
+                        });
+                });
+
             modelBuilder.Entity("MonKey.Data.Models.Currency", b =>
                 {
                     b.Property<Guid>("Id")
@@ -298,32 +338,27 @@ namespace MonKey.Data.Migrations
                         {
                             t.HasComment("The Account Currency");
                         });
+                });
 
-                    b.HasData(
-                        new
-                        {
-                            Id = new Guid("23991ac6-ae94-48a1-97f2-65c74938e578"),
-                            Code = "EUR",
-                            Name = "Euro"
-                        },
-                        new
-                        {
-                            Id = new Guid("7e6e976f-7a9e-485a-990d-cb2e21baa44f"),
-                            Code = "USD",
-                            Name = "US Dollar"
-                        },
-                        new
-                        {
-                            Id = new Guid("0f67c06c-e090-4898-8a1f-230d3ecd4074"),
-                            Code = "GBP",
-                            Name = "Pound Sterling"
-                        },
-                        new
-                        {
-                            Id = new Guid("c2003e10-42e9-46e5-a278-8cad7712ab12"),
-                            Code = "RON",
-                            Name = "Romanian Leu"
-                        });
+            modelBuilder.Entity("MonKey.Data.Models.Icon", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.Property<string>("Url")
+                        .IsRequired()
+                        .HasMaxLength(260)
+                        .HasColumnType("nvarchar(260)");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("Icons");
                 });
 
             modelBuilder.Entity("MonKey.Data.Models.Transaction", b =>
@@ -339,7 +374,11 @@ namespace MonKey.Data.Migrations
 
                     b.Property<decimal>("Amount")
                         .HasColumnType("decimal(14,2)")
-                        .HasComment("The Amount of the Transaction");
+                        .HasComment("The amount in the account's currency; balance = SUM(Amount)");
+
+                    b.Property<Guid?>("CategoryId")
+                        .HasColumnType("uniqueidentifier")
+                        .HasComment("Category (null for transfers)");
 
                     b.Property<DateTime>("DateCreated")
                         .HasColumnType("datetime2")
@@ -349,23 +388,40 @@ namespace MonKey.Data.Migrations
                         .HasColumnType("datetime2")
                         .HasComment("Time When Transaction Is Modified For Last Time");
 
-                    b.Property<int>("TransactionType")
-                        .HasColumnType("int")
+                    b.Property<string>("Description")
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)")
+                        .HasComment("Transaction Description");
+
+                    b.Property<decimal?>("ExchangeRate")
+                        .HasColumnType("decimal(18,8)")
+                        .HasComment("Exchange rate used for a cross-currency transfer (source → destination); null otherwise");
+
+                    b.Property<string>("TransactionType")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)")
                         .HasComment("Transaction Type Enum");
 
-                    b.Property<Guid>("UserId")
+                    b.Property<Guid?>("TransferId")
                         .HasColumnType("uniqueidentifier")
-                        .HasComment("User ID of Creator of Transaction");
+                        .HasComment("Shared by both legs of a transfer; null otherwise");
 
                     b.HasKey("Id");
 
                     b.HasIndex("AccountId");
 
-                    b.HasIndex("UserId");
+                    b.HasIndex("CategoryId");
 
-                    b.ToTable("Transaction", t =>
+                    b.HasIndex("TransferId");
+
+                    b.ToTable("Transactions", t =>
                         {
                             t.HasComment("Transaction Performed On an Account");
+
+                            t.HasCheckConstraint("CK_Transaction_Amount", "([TransactionType] <> 'Income' OR [Amount] > 0) AND ([TransactionType] <> 'Outcome' OR [Amount] < 0) AND [Amount] <> 0");
+
+                            t.HasCheckConstraint("CK_Transaction_Transfer", "([TransactionType] = 'Transfer' AND [TransferId] IS NOT NULL AND [CategoryId] IS NULL) OR ([TransactionType] <> 'Transfer' AND [TransferId] IS NULL AND [ExchangeRate] IS NULL)");
                         });
                 });
 
@@ -439,6 +495,17 @@ namespace MonKey.Data.Migrations
                     b.Navigation("Owner");
                 });
 
+            modelBuilder.Entity("MonKey.Data.Models.Category", b =>
+                {
+                    b.HasOne("MonKey.Data.Models.Icon", "Icon")
+                        .WithMany("Categories")
+                        .HasForeignKey("IconId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Icon");
+                });
+
             modelBuilder.Entity("MonKey.Data.Models.Transaction", b =>
                 {
                     b.HasOne("MonKey.Data.Models.Account", "Account")
@@ -447,15 +514,14 @@ namespace MonKey.Data.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
-                    b.HasOne("MonKey.Data.Models.ApplicationUser", "User")
-                        .WithMany()
-                        .HasForeignKey("UserId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
+                    b.HasOne("MonKey.Data.Models.Category", "Category")
+                        .WithMany("Transactions")
+                        .HasForeignKey("CategoryId")
+                        .OnDelete(DeleteBehavior.Restrict);
 
                     b.Navigation("Account");
 
-                    b.Navigation("User");
+                    b.Navigation("Category");
                 });
 
             modelBuilder.Entity("MonKey.Data.Models.Account", b =>
@@ -466,6 +532,16 @@ namespace MonKey.Data.Migrations
             modelBuilder.Entity("MonKey.Data.Models.ApplicationUser", b =>
                 {
                     b.Navigation("Accounts");
+                });
+
+            modelBuilder.Entity("MonKey.Data.Models.Category", b =>
+                {
+                    b.Navigation("Transactions");
+                });
+
+            modelBuilder.Entity("MonKey.Data.Models.Icon", b =>
+                {
+                    b.Navigation("Categories");
                 });
 #pragma warning restore 612, 618
         }

@@ -15,8 +15,12 @@ namespace MonKey.Data.Configuration
             entity.Property(t => t.CategoryType)
                 .HasConversion<string>()
                 .HasMaxLength(20);
+            entity
+                .HasOne(c => c.Icon)
+                .WithMany(i=>i.Categories)
+                .HasForeignKey(c => c.IconId)
+                .IsRequired()
+                .OnDelete(DeleteBehavior.Restrict);
         }
-
-       
     }
 }

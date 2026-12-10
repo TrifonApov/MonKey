@@ -20,14 +20,14 @@ namespace MonKey.Web
             // Add services to the container.
             string connectionString = builder
                                           .Configuration
-                                          .GetConnectionString("DefaultConnection") ??
+                                          .GetConnectionString("MonsterASPNet") ??
                                       throw new InvalidOperationException(
-                                          "Connection string 'DefaultConnection' not found.");
+                                          "Connection string 'MonsterASPNet' not found.");
             
             AutoMapperConfig.RegisterMappings(typeof(AccountDto).Assembly, typeof(AccountViewModel).Assembly);
 
             builder.Services.AddDbContext<MonkeyDbContext>(options =>
-                options.UseSqlServer(connectionString));
+                options.UseSqlServer(connectionString, sql => sql.EnableRetryOnFailure()));
 
             builder.Services.AddDatabaseDeveloperPageExceptionFilter();
 

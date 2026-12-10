@@ -3,12 +3,10 @@ using Microsoft.EntityFrameworkCore.Migrations;
 
 #nullable disable
 
-#pragma warning disable CA1814 // Prefer jagged arrays over multidimensional
-
 namespace MonKey.Data.Migrations
 {
     /// <inheritdoc />
-    public partial class InitialMigration : Migration
+    public partial class InitialCreateOnHostingSite : Migration
     {
         /// <inheritdoc />
         protected override void Up(MigrationBuilder migrationBuilder)
@@ -64,6 +62,20 @@ namespace MonKey.Data.Migrations
                 constraints: table =>
                 {
                     table.PrimaryKey("PK_Currencies", x => x.Id);
+                },
+                comment: "The Account Currency");
+
+            migrationBuilder.CreateTable(
+                name: "Icons",
+                columns: table => new
+                {
+                    Id = table.Column<Guid>(type: "uniqueidentifier", nullable: false),
+                    Name = table.Column<string>(type: "nvarchar(50)", maxLength: 50, nullable: false),
+                    Url = table.Column<string>(type: "nvarchar(260)", maxLength: 260, nullable: false)
+                },
+                constraints: table =>
+                {
+                    table.PrimaryKey("PK_Icons", x => x.Id);
                 });
 
             migrationBuilder.CreateTable(
@@ -178,7 +190,8 @@ namespace MonKey.Data.Migrations
                 {
                     Id = table.Column<Guid>(type: "uniqueidentifier", nullable: false, comment: "Account's GUID"),
                     Name = table.Column<string>(type: "nvarchar(15)", maxLength: 15, nullable: false, comment: "Account's Name"),
-                    Description = table.Column<string>(type: "nvarchar(15)", maxLength: 15, nullable: true, comment: "Account's Description (optional)"),
+                    Description = table.Column<string>(type: "nvarchar(200)", maxLength: 200, nullable: true, comment: "Account's Description (optional)"),
+                    Balance = table.Column<decimal>(type: "decimal(14,2)", nullable: false, comment: "The Balance of the Account"),
                     IsDeleted = table.Column<bool>(type: "bit", nullable: false, comment: "Is Account Deleted"),
                     CurrencyId = table.Column<Guid>(type: "uniqueidentifier", nullable: false, comment: "Account Currency's ID"),
                     OwnerId = table.Column<Guid>(type: "uniqueidentifier", nullable: false, comment: "Account Owner's ID")
@@ -200,16 +213,62 @@ namespace MonKey.Data.Migrations
                         onDelete: ReferentialAction.Cascade);
                 });
 
-            migrationBuilder.InsertData(
-                table: "Currencies",
-                columns: new[] { "Id", "Code", "Name" },
-                values: new object[,]
+            migrationBuilder.CreateTable(
+                name: "Categories",
+                columns: table => new
                 {
-                    { new Guid("0f67c06c-e090-4898-8a1f-230d3ecd4074"), "GBP", "Pound Sterling" },
-                    { new Guid("23991ac6-ae94-48a1-97f2-65c74938e578"), "EUR", "Euro" },
-                    { new Guid("7e6e976f-7a9e-485a-990d-cb2e21baa44f"), "USD", "US Dollar" },
-                    { new Guid("c2003e10-42e9-46e5-a278-8cad7712ab12"), "RON", "Romanian Leu" }
-                });
+                    Id = table.Column<Guid>(type: "uniqueidentifier", nullable: false, comment: "Category's GUID"),
+                    Name = table.Column<string>(type: "nvarchar(15)", maxLength: 15, nullable: false, comment: "Category's Name"),
+                    CategoryType = table.Column<string>(type: "nvarchar(20)", maxLength: 20, nullable: false, comment: "Category's Type(Income/Outcome)"),
+                    IconId = table.Column<Guid>(type: "uniqueidentifier", nullable: false, comment: "Category's Icon")
+                },
+                constraints: table =>
+                {
+                    table.PrimaryKey("PK_Categories", x => x.Id);
+                    table.CheckConstraint("CK_Categories_CategoryType", "[CategoryType] IN (N'Income', N'Outcome')");
+                    table.ForeignKey(
+                        name: "FK_Categories_Icons_IconId",
+                        column: x => x.IconId,
+                        principalTable: "Icons",
+                        principalColumn: "Id",
+                        onDelete: ReferentialAction.Restrict);
+                },
+                comment: "The Category of the Transaction Performed");
+
+            migrationBuilder.CreateTable(
+                name: "Transactions",
+                columns: table => new
+                {
+                    Id = table.Column<Guid>(type: "uniqueidentifier", nullable: false, comment: "Transaction's GUID"),
+                    TransactionType = table.Column<string>(type: "nvarchar(20)", maxLength: 20, nullable: false, comment: "Transaction Type Enum"),
+                    Amount = table.Column<decimal>(type: "decimal(14,2)", nullable: false, comment: "The amount in the account's currency; balance = SUM(Amount)"),
+                    Description = table.Column<string>(type: "nvarchar(200)", maxLength: 200, nullable: true, comment: "Transaction Description"),
+                    DateCreated = table.Column<DateTime>(type: "datetime2", nullable: false, comment: "Time When Transaction Is Created"),
+                    DateModified = table.Column<DateTime>(type: "datetime2", nullable: false, comment: "Time When Transaction Is Modified For Last Time"),
+                    AccountId = table.Column<Guid>(type: "uniqueidentifier", nullable: false, comment: "The Account In Which the Transaction Was Made"),
+                    CategoryId = table.Column<Guid>(type: "uniqueidentifier", nullable: true, comment: "Category (null for transfers)"),
+                    TransferId = table.Column<Guid>(type: "uniqueidentifier", nullable: true, comment: "Shared by both legs of a transfer; null otherwise"),
+                    ExchangeRate = table.Column<decimal>(type: "decimal(18,8)", nullable: true, comment: "Exchange rate used for a cross-currency transfer (source → destination); null otherwise")
+                },
+                constraints: table =>
+                {
+                    table.PrimaryKey("PK_Transactions", x => x.Id);
+                    table.CheckConstraint("CK_Transaction_Amount", "([TransactionType] <> 'Income' OR [Amount] > 0) AND ([TransactionType] <> 'Outcome' OR [Amount] < 0) AND [Amount] <> 0");
+                    table.CheckConstraint("CK_Transaction_Transfer", "([TransactionType] = 'Transfer' AND [TransferId] IS NOT NULL AND [CategoryId] IS NULL) OR ([TransactionType] <> 'Transfer' AND [TransferId] IS NULL AND [ExchangeRate] IS NULL)");
+                    table.ForeignKey(
+                        name: "FK_Transactions_Accounts_AccountId",
+                        column: x => x.AccountId,
+                        principalTable: "Accounts",
+                        principalColumn: "Id",
+                        onDelete: ReferentialAction.Restrict);
+                    table.ForeignKey(
+                        name: "FK_Transactions_Categories_CategoryId",
+                        column: x => x.CategoryId,
+                        principalTable: "Categories",
+                        principalColumn: "Id",
+                        onDelete: ReferentialAction.Restrict);
+                },
+                comment: "Transaction Performed On an Account");
 
             migrationBuilder.CreateIndex(
                 name: "IX_Accounts_CurrencyId",
@@ -217,9 +276,10 @@ namespace MonKey.Data.Migrations
                 column: "CurrencyId");
 
             migrationBuilder.CreateIndex(
-                name: "IX_Accounts_OwnerId",
+                name: "IX_Accounts_OwnerId_Name",
                 table: "Accounts",
-                column: "OwnerId");
+                columns: new[] { "OwnerId", "Name" },
+                unique: true);
 
             migrationBuilder.CreateIndex(
                 name: "IX_AspNetRoleClaims_RoleId",
@@ -261,18 +321,35 @@ namespace MonKey.Data.Migrations
                 filter: "[NormalizedUserName] IS NOT NULL");
 
             migrationBuilder.CreateIndex(
+                name: "IX_Categories_IconId",
+                table: "Categories",
+                column: "IconId");
+
+            migrationBuilder.CreateIndex(
                 name: "IX_Currencies_Code",
                 table: "Currencies",
                 column: "Code",
                 unique: true);
+
+            migrationBuilder.CreateIndex(
+                name: "IX_Transactions_AccountId",
+                table: "Transactions",
+                column: "AccountId");
+
+            migrationBuilder.CreateIndex(
+                name: "IX_Transactions_CategoryId",
+                table: "Transactions",
+                column: "CategoryId");
+
+            migrationBuilder.CreateIndex(
+                name: "IX_Transactions_TransferId",
+                table: "Transactions",
+                column: "TransferId");
         }
 
         /// <inheritdoc />
         protected override void Down(MigrationBuilder migrationBuilder)
         {
-            migrationBuilder.DropTable(
-                name: "Accounts");
-
             migrationBuilder.DropTable(
                 name: "AspNetRoleClaims");
 
@@ -289,13 +366,25 @@ namespace MonKey.Data.Migrations
                 name: "AspNetUserTokens");
 
             migrationBuilder.DropTable(
-                name: "Currencies");
+                name: "Transactions");
 
             migrationBuilder.DropTable(
                 name: "AspNetRoles");
 
             migrationBuilder.DropTable(
+                name: "Accounts");
+
+            migrationBuilder.DropTable(
+                name: "Categories");
+
+            migrationBuilder.DropTable(
                 name: "AspNetUsers");
+
+            migrationBuilder.DropTable(
+                name: "Currencies");
+
+            migrationBuilder.DropTable(
+                name: "Icons");
         }
     }
 }

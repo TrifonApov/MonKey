@@ -12,8 +12,8 @@ using MonKey.Data;
 namespace MonKey.Data.Migrations
 {
     [DbContext(typeof(MonkeyDbContext))]
-    [Migration("20261204124205_SeedTransactionCategories")]
-    partial class SeedTransactionCategories
+    [Migration("20261210083542_SeedCurrencies")]
+    partial class SeedCurrencies
     {
         /// <inheritdoc />
         protected override void BuildTargetModel(ModelBuilder modelBuilder)
@@ -281,11 +281,15 @@ namespace MonKey.Data.Migrations
                         .HasColumnType("uniqueidentifier")
                         .HasComment("Category's GUID");
 
-                    b.Property<string>("IconUrl")
+                    b.Property<string>("CategoryType")
                         .IsRequired()
-                        .HasMaxLength(2048)
-                        .HasColumnType("nvarchar(2048)")
-                        .HasComment("URL to Category's Icon");
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)")
+                        .HasComment("Category's Type(Income/Outcome)");
+
+                    b.Property<Guid>("IconId")
+                        .HasColumnType("uniqueidentifier")
+                        .HasComment("Category's Icon");
 
                     b.Property<string>("Name")
                         .IsRequired()
@@ -295,71 +299,13 @@ namespace MonKey.Data.Migrations
 
                     b.HasKey("Id");
 
+                    b.HasIndex("IconId");
+
                     b.ToTable("Categories", t =>
                         {
                             t.HasComment("The Category of the Transaction Performed");
-                        });
 
-                    b.HasData(
-                        new
-                        {
-                            Id = new Guid("f219c4b8-3df0-4d40-9b33-7df39b3eaf01"),
-                            IconUrl = "",
-                            Name = "Salary"
-                        },
-                        new
-                        {
-                            Id = new Guid("f219c4b8-3df0-4d40-9b33-7df39b3eaf02"),
-                            IconUrl = "",
-                            Name = "Food"
-                        },
-                        new
-                        {
-                            Id = new Guid("f219c4b8-3df0-4d40-9b33-7df39b3eaf03"),
-                            IconUrl = "",
-                            Name = "Housing"
-                        },
-                        new
-                        {
-                            Id = new Guid("f219c4b8-3df0-4d40-9b33-7df39b3eaf04"),
-                            IconUrl = "",
-                            Name = "Transport"
-                        },
-                        new
-                        {
-                            Id = new Guid("f219c4b8-3df0-4d40-9b33-7df39b3eaf05"),
-                            IconUrl = "",
-                            Name = "Utilities"
-                        },
-                        new
-                        {
-                            Id = new Guid("f219c4b8-3df0-4d40-9b33-7df39b3eaf06"),
-                            IconUrl = "",
-                            Name = "Healthcare"
-                        },
-                        new
-                        {
-                            Id = new Guid("f219c4b8-3df0-4d40-9b33-7df39b3eaf07"),
-                            IconUrl = "",
-                            Name = "Shopping"
-                        },
-                        new
-                        {
-                            Id = new Guid("f219c4b8-3df0-4d40-9b33-7df39b3eaf08"),
-                            IconUrl = "",
-                            Name = "Leisure"
-                        },
-                        new
-                        {
-                            Id = new Guid("f219c4b8-3df0-4d40-9b33-7df39b3eaf09"),
-                            IconUrl = "",
-                            Name = "Education"
-                        },
-                        new
-                        {
-                            Id = new Guid("f219c4b8-3df0-4d40-9b33-7df39b3eaf10"),
-                            IconUrl = "",
-                            Name = "Other"
+                            t.HasCheckConstraint("CK_Categories_CategoryType", "[CategoryType] IN (N'Income', N'Outcome')");
                         });
                 });
 
@@ -418,6 +364,27 @@ namespace MonKey.Data.Migrations
                             Code = "RON",
                             Name = "Romanian Leu"
                         });
+                });
+
+            modelBuilder.Entity("MonKey.Data.Models.Icon", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.Property<string>("Url")
+                        .IsRequired()
+                        .HasMaxLength(260)
+                        .HasColumnType("nvarchar(260)");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("Icons");
                 });
 
             modelBuilder.Entity("MonKey.Data.Models.Transaction", b =>
@@ -554,6 +521,17 @@ namespace MonKey.Data.Migrations
                     b.Navigation("Owner");
                 });
 
+            modelBuilder.Entity("MonKey.Data.Models.Category", b =>
+                {
+                    b.HasOne("MonKey.Data.Models.Icon", "Icon")
+                        .WithMany("Categories")
+                        .HasForeignKey("IconId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Icon");
+                });
+
             modelBuilder.Entity("MonKey.Data.Models.Transaction", b =>
                 {
                     b.HasOne("MonKey.Data.Models.Account", "Account")
@@ -585,6 +563,11 @@ namespace MonKey.Data.Migrations
             modelBuilder.Entity("MonKey.Data.Models.Category", b =>
                 {
                     b.Navigation("Transactions");
+                });
+
+            modelBuilder.Entity("MonKey.Data.Models.Icon", b =>
+                {
+                    b.Navigation("Categories");
                 });
 #pragma warning restore 612, 618
         }
