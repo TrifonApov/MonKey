@@ -26,7 +26,22 @@
             {
                 <article class="account-card">
                     <div class="account-card-heading">
-                        <span class="account-card-icon" aria-hidden="true">€</span>
+                        @if (account.CurrencyCode == "EUR")
+                        {
+                            <span class="account-card-icon" aria-hidden="true">@EuroSign</span>
+                        }
+                        else if (account.CurrencyCode == "USD")
+                        {
+                            <span class="account-card-icon" aria-hidden="true">@DollarSign</span>
+                        }
+                        else if (account.CurrencyCode == "GBP")
+                        {
+                            <span class="account-card-icon" aria-hidden="true">@PoundSign</span>
+                        }
+                        else
+                        {
+                            <span class="account-card-icon" aria-hidden="true">💰</span>
+                        }
                         <div class="account-card-title">
                             <h2><a asp-controller="Account" asp-action="Details" asp-route-accountId="@account.Id">@account.Name</a></h2>
                             <span class="account-currency">@account.CurrencyName (@account.CurrencyCode)</span>
