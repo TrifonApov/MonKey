@@ -1,0 +1,51 @@
+name: Build and deploy
+
+on:
+  pull_request:
+    branches: [master]
+  push:
+    branches: [master]
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+      - run: dotnet restore
+      - run: dotnet build --configuration Release --no-restore
+
+  deploy:
+    needs: build
+    if: github.event_name == 'push' && github.ref == 'refs/heads/master'
+    runs-on: windows-latest
+    environment: production
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+
+      - name: Apply database migrations
+        run: |
+          dotnet tool install --global dotnet-ef
+          dotnet ef database update --project MonKey.Data --startup-project MonKey --connection "${{ secrets.DB_CONNECTION }}"
+
+      - name: Create production settings
+        shell: pwsh
+        run: |
+          @{ ConnectionStrings = @{ DefaultConnection = "${{ secrets.DB_CONNECTION }}" } } |
+            ConvertTo-Json | Set-Content MonKey/appsettings.Production.json
+
+      - name: Publish
+        run: dotnet publish MonKey/MonKey.csproj -c Release -o publish
+
+      - name: Deploy via Web Deploy
+        uses: rasmusbuchholdt/simply-web-deploy@2.1.0
+        with:
+          website-name: ${{ secrets.WEBSITE_NAME }}
+          server-computer-name: ${{ secrets.SERVER_COMPUTER_NAME }}
+          server-username: ${{ secrets.SERVER_USERNAME }}
+          server-password: ${{ secrets.SERVER_PASSWORD }}
