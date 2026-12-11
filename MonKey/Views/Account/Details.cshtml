@@ -1,0 +1,34 @@
+﻿@model AccountFormViewModel
+
+@{
+    ViewData["Title"] = Model.Name;
+}
+
+<div class="container dashboard-page account-page">
+    <section class="welcome-row" aria-labelledby="account-details-title">
+        <div>
+            <p class="eyebrow"><span class="eyebrow-mark" aria-hidden="true"></span> ACCOUNT OVERVIEW</p>
+            <h1 id="account-details-title">@Model.Name</h1>
+            <p class="welcome-copy">Review your account balance and details.</p>
+        </div>
+        <a class="btn btn-outline-secondary" asp-controller="Account" asp-action="Index">Back to accounts</a>
+    </section>
+
+    <article class="account-card" aria-label="Account details for @Model.Name">
+        <div class="account-card-heading">
+            <span class="account-card-icon" aria-hidden="true">$</span>
+            <div class="account-card-title">
+                <h2>@Model.Name</h2>
+                <span class="account-currency">@Model.CurrencyCode</span>
+            </div>
+        </div>
+        <p class="account-balance">@Model.Balance.ToString("N2") @Model.CurrencyCode</p>
+        <p class="account-description">@(string.IsNullOrWhiteSpace(Model.Description) ? "No description" : Model.Description)</p>
+        <div class="account-card-actions">
+            <a class="btn btn-outline-secondary" asp-controller="Account" asp-action="Edit" asp-route-accountId="@Model.Id">Edit</a>
+            <form class="account-delete-form" asp-controller="Account" asp-action="Delete" asp-route-accountId="@Model.Id" method="post">
+                <button class="btn btn-outline-danger" type="submit">Delete</button>
+            </form>
+        </div>
+    </article>
+</div>

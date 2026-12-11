@@ -1,0 +1,95 @@
+@model IEnumerable<AccountViewModel>
+
+@{
+    ViewData["Title"] = "Your accounts";
+}
+
+<div class="container dashboard-page account-page">
+    <section class="welcome-row" aria-labelledby="accounts-title">
+        <div>
+            <p class="eyebrow"><span class="eyebrow-mark" aria-hidden="true"></span> YOUR MONEY, IN FOCUS</p>
+            <h1 id="accounts-title">Your accounts</h1>
+            <p class="welcome-copy">A clear view of where your money is held.</p>
+        </div>
+        <div class="account-page-actions">
+            <a class="account-transfer-button" asp-controller="Transaction" asp-action="Transfer" asp-route-returnTo="Accounts" data-create-transfer aria-haspopup="dialog">⇄ Transfer between accounts</a>
+            <a class="account-create-button" asp-controller="Account" asp-action="Create" data-create-account aria-haspopup="dialog">
+                <span aria-hidden="true">＋</span> Create new account
+            </a>
+        </div>
+    </section>
+
+    @if (Model.Any())
+    {
+        <section class="account-list" aria-label="Your accounts">
+            @foreach (var account in Model)
+            {
+                <article class="account-card">
+                    <div class="account-card-heading">
+                        @if (account.CurrencyCode == "EUR")
+                        {
+                            <span class="account-card-icon" aria-hidden="true">@EuroSign</span>
+                        }
+                        else if (account.CurrencyCode == "USD")
+                        {
+                            <span class="account-card-icon" aria-hidden="true">@DollarSign</span>
+                        }
+                        else if (account.CurrencyCode == "GBP")
+                        {
+                            <span class="account-card-icon" aria-hidden="true">@PoundSign</span>
+                        }
+                        else
+                        {
+                            <span class="account-card-icon" aria-hidden="true">💰</span>
+                        }
+                        <div class="account-card-title">
+                            <h2><a asp-controller="Account" asp-action="Details" asp-route-accountId="@account.Id">@account.Name</a></h2>
+                            <span class="account-currency">@account.CurrencyName (@account.CurrencyCode)</span>
+                        </div>
+                    </div>
+                    <p class="account-balance">@account.Balance.ToString("N2") @account.CurrencyCode</p>
+                    <p class="account-description">@(string.IsNullOrWhiteSpace(account.Description) ? "No description" : account.Description)</p>
+                    <a class="account-transfer-link" asp-controller="Transaction" asp-action="Transfer" asp-route-sourceAccountId="@account.Id" asp-route-returnTo="Accounts" data-create-transfer aria-haspopup="dialog">Transfer from this account</a>
+                    @if (account.Transfers.Any())
+                    {
+                        <div class="account-transfer-history" aria-label="Recent transfers">
+                            @foreach (var transfer in account.Transfers)
+                            {
+                                <div class="account-transfer-history-row">
+                                    <span>@transfer.Description <small>@transfer.DateCreated.ToString("MMM d")</small></span>
+                                    <strong class="@(transfer.IsOutgoing ? "outgoing" : "incoming")">@(transfer.IsOutgoing ? "−" : "+")@transfer.Amount.ToString("N2") @transfer.CurrencyCode</strong>
+                                    <span class="account-transfer-actions">
+                                        @if (transfer.IsEditable)
+                                        {
+                                            <a asp-controller="Transaction" asp-action="EditTransfer" asp-route-transferId="@transfer.TransferId" asp-route-returnTo="Accounts" data-edit-transfer aria-label="Edit transfer">Edit</a>
+                                        }
+                                        <form asp-controller="Transaction" asp-action="DeleteTransfer" asp-route-transferId="@transfer.TransferId" method="post" data-delete-transfer>
+                                            @Html.AntiForgeryToken()
+                                            <input type="hidden" name="returnTo" value="Accounts" />
+                                            <button type="submit" aria-label="Delete transfer">Delete</button>
+                                        </form>
+                                    </span>
+                                </div>
+                            }
+                        </div>
+                    }
+                </article>
+            }
+        </section>
+    }
+    else
+    {
+        <section class="account-empty-state" aria-labelledby="empty-accounts-title">
+            <span class="account-empty-icon" aria-hidden="true">＋</span>
+            <h2 id="empty-accounts-title">Your money story starts here</h2>
+            <p>You don't have any accounts yet. Add your first account to keep your balances together in one place.</p>
+            <a class="account-create-button" asp-controller="Account" asp-action="Create" data-create-account aria-haspopup="dialog">Create your first account</a>
+        </section>
+    }
+</div>
+<template id="account-create-modal-template">
+    <partial name="_CreateAccountModal" />
+</template>
+<template id="transfer-modal-template">
+    <partial name="~/Views/Transaction/_TransferModal.cshtml" />
+</template>

@@ -1,0 +1,55 @@
+﻿@model AccountFormViewModel
+@{
+    ViewData["Title"] = "Edit account";
+}
+
+<div class="container dashboard-page account-page">
+    <section class="welcome-row" aria-labelledby="edit-account-title">
+        <div>
+            <p class="eyebrow"><span class="eyebrow-mark" aria-hidden="true"></span> ACCOUNT SETTINGS</p>
+            <h1 id="edit-account-title">Edit account</h1>
+            <p class="welcome-copy">Update the details for @Model.Name.</p>
+        </div>
+        <a class="btn btn-outline-secondary" asp-controller="Account" asp-action="Details" asp-route-accountId="@Model.Id">Cancel</a>
+    </section>
+
+    <section class="account-card" aria-label="Edit @Model.Name">
+        <form asp-controller="Account" asp-action="Edit" asp-route-accountId="@Model.Id" method="post">
+            <input asp-for="Id" type="hidden" />
+            <div asp-validation-summary="ModelOnly" class="text-danger mb-3" role="alert"></div>
+
+            <div class="mb-3">
+                <label asp-for="Name" class="form-label"></label>
+                <input asp-for="Name" class="form-control" autocomplete="off" />
+                <span asp-validation-for="Name" class="text-danger"></span>
+            </div>
+
+            <div class="mb-3">
+                <label asp-for="Description" class="form-label"></label>
+                <textarea asp-for="Description" class="form-control" rows="3"></textarea>
+                <span asp-validation-for="Description" class="text-danger"></span>
+            </div>
+
+            <div class="row g-3">
+                <div class="col-sm-6">
+                    <label class="form-label" for="account-currency">Currency</label>
+                    <input id="account-currency" class="form-control" value="@Model.CurrencyCode" readonly disabled />
+                </div>
+                <div class="col-sm-6">
+                    <label asp-for="Balance" class="form-label"></label>
+                    <input asp-for="Balance" class="form-control" type="number" step="0.01" />
+                    <span asp-validation-for="Balance" class="text-danger"></span>
+                </div>
+            </div>
+
+            <div class="account-card-actions">
+                <a class="btn btn-outline-secondary" asp-controller="Account" asp-action="Details" asp-route-accountId="@Model.Id">Cancel</a>
+                <button class="btn btn-primary" type="submit">Save changes</button>
+            </div>
+        </form>
+    </section>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

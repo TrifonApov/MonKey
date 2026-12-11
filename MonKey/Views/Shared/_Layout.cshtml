@@ -8,6 +8,11 @@
     <script type="importmap"></script>
     <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
     <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/site-dashboard.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/site-accounts.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/site-categories.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/site-layout.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/site-transactions.css" asp-append-version="true" />
     <link rel="stylesheet" href="~/MonKey.styles.css" asp-append-version="true" />
 </head>
 <body>
@@ -15,7 +20,7 @@
         <nav class="navbar navbar-expand-md app-nav" aria-label="Main navigation">
             <div class="container nav-container">
                 <a class="navbar-brand brand-lockup" asp-area="" asp-controller="Home" asp-action="Index" aria-label="Mon(K)ey home">
-                    <span class="brand-mark" aria-hidden="true">M</span>
+                    <img class="brand-mark" src="~/images/Mon(K)ey_Logo.png" asp-append-version="true" alt="" aria-hidden="true" />
                     <span class="brand-copy">
                         <span class="brand-name">Mon<span>(K)</span>ey</span>
                         <span class="brand-tagline">The Key To Your Money</span>
@@ -27,9 +32,18 @@
                 </button>
                 <div class="collapse navbar-collapse" id="mainNavigation">
                     <ul class="navbar-nav main-nav ms-auto">
-                        <li class="nav-item">
-                            <a class="nav-link" asp-area="" asp-controller="Home" asp-action="About">About</a>
-                        </li>
+                        @if (User.Identity?.IsAuthenticated == true)
+                        {
+                            <li class="nav-item">
+                                <a class="nav-link" asp-area="" asp-controller="Account" asp-action="Index">My Accounts</a>
+                            </li>
+                            <li class="nav-item">
+                                <a class="nav-link" asp-area="" asp-controller="Category" asp-action="Index">Categories</a>
+                            </li>
+                            <li class="nav-item">
+                                <a class="nav-link" asp-area="" asp-controller="Transaction" asp-action="Index">Transactions</a>
+                            </li>
+                        }
                     </ul>
                     <partial name="_LoginPartial" />
                 </div>
@@ -47,6 +61,9 @@
     </footer>
     <script src="~/lib/jquery/dist/jquery.min.js"></script>
     <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="~/js/site-accounts.js" asp-append-version="true"></script>
+    <script src="~/js/site-transactions.js" asp-append-version="true"></script>
+    <script src="~/js/site-transfers.js" asp-append-version="true"></script>
     <script src="~/js/site.js" asp-append-version="true"></script>
     @await RenderSectionAsync("Scripts", required: false)
 </body>

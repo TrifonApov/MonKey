@@ -1,0 +1,212 @@
+﻿@model TransactionIndexViewModel
+
+@{
+    ViewData["Title"] = "Transactions";
+    var periods = new[] { "Today", "This Week", "This Month", "This Year" };
+    var previousLabel = Model.Period == "Today" ? "day" : Model.Period.Replace("This ", string.Empty).ToLowerInvariant();
+}
+
+<div class="container dashboard-page transaction-page">
+    <section class="welcome-row" aria-labelledby="transactions-title">
+        <div>
+            <p class="eyebrow"><span class="eyebrow-mark" aria-hidden="true"></span> YOUR MONEY, IN FOCUS</p>
+            <h1 id="transactions-title">Transactions</h1>
+            <p class="welcome-copy">A clear view of the money coming in and going out.</p>
+        </div>
+        <div class="transaction-page-actions">
+            <a class="transaction-transfer-button" asp-controller="Transaction" asp-action="Transfer" data-create-transfer aria-haspopup="dialog">⇄ Transfer</a>
+            <a class="transaction-create-button" asp-controller="Transaction" asp-action="Create" data-create-transaction aria-haspopup="dialog">
+                <span aria-hidden="true">＋</span> New transaction
+            </a>
+        </div>
+    </section>
+
+    <div class="transaction-layout">
+        <main class="transaction-content">
+            <nav class="transaction-tabs" aria-label="Transaction period">
+                @foreach (var period in periods)
+                {
+                    <a class="transaction-tab @(Model.Period == period ? "active" : string.Empty)"
+                       href="@Url.Action("Index", new { period, offset = 0 })"
+                       aria-current="@(Model.Period == period ? "page" : null)">@period</a>
+                }
+            </nav>
+
+            <div class="transaction-period-bar" aria-label="Selected period: @Model.PeriodLabel">
+                <a class="transaction-period-arrow" href="@Url.Action("Index", new { period = Model.Period, offset = Model.Offset - 1 })" aria-label="Previous @previousLabel">‹</a>
+                @if (Model.Period == "Today")
+                {
+                    <form class="transaction-date-picker" asp-controller="Transaction" asp-action="Index" method="get">
+                        <input type="hidden" name="period" value="Today" />
+                        <label for="transaction-selected-date">Choose date</label>
+                        <input id="transaction-selected-date" type="date" name="date" value="@DateTime.Today.AddDays(Model.Offset).ToString("yyyy-MM-dd")" />
+                        <button type="submit">Go</button>
+                    </form>
+                }
+                else
+                {
+                    <strong>@Model.PeriodLabel</strong>
+                }
+                <a class="transaction-period-arrow" href="@Url.Action("Index", new { period = Model.Period, offset = Model.Offset + 1 })" aria-label="Next @previousLabel">›</a>
+            </div>
+
+    @if (Model.Transactions.Any())
+    {
+        <section class="transaction-list" aria-label="Transactions for @Model.PeriodLabel">
+            @foreach (var transaction in Model.Transactions)
+            {
+                var isTransfer = transaction.TransactionType == MonKey.Data.Models.TransactionType.Transfer;
+                var isOutcome = transaction.TransactionType == MonKey.Data.Models.TransactionType.Outcome
+                    || (isTransfer && transaction.Amount < 0);
+                <article class="transaction-list-row @(isTransfer ? "transfer" : string.Empty)">
+                    <div class="transaction-list-primary">
+                        <span class="transaction-list-icon @(isOutcome ? "outcome" : string.Empty)" aria-hidden="true">
+                            @if (isTransfer)
+                            {
+                                <span>⇄</span>
+                            }
+                            else if (!string.IsNullOrWhiteSpace(transaction.CategoryIconUrl))
+                            {
+                                <img src="@Url.Content(transaction.CategoryIconUrl)" alt="" />
+                            }
+                            else
+                            {
+                                <span>✳</span>
+                            }
+                        </span>
+                        <div class="transaction-list-title">
+                            @if (isTransfer)
+                            {
+                                <strong>Transfer From <b class="transaction-transfer-account source">@transaction.TransferFromAccountName</b> to <b class="transaction-transfer-account destination">@transaction.TransferToAccountName</b></strong>
+                            }
+                            else
+                            {
+                                <strong>@(string.IsNullOrWhiteSpace(transaction.Description) ? transaction.CategoryName : transaction.Description)</strong>
+                            }
+                            @if (Model.Period != "Today" || (isTransfer && !string.IsNullOrWhiteSpace(transaction.Description)))
+                            {
+                                <span>@(Model.Period != "Today" ? transaction.DateCreated.ToString("MMM d") : string.Empty)@(isTransfer && !string.IsNullOrWhiteSpace(transaction.Description) ? $" · {transaction.Description}" : string.Empty)</span>
+                            }
+                        </div>
+                    </div>
+                    @if (!isTransfer)
+                    {
+                        <span class="transaction-list-meta">@transaction.CategoryName</span>
+                        <span class="transaction-list-meta">@transaction.AccountName</span>
+                    }
+                    <span class="transaction-list-amount @(transaction.TransactionType == MonKey.Data.Models.TransactionType.Outcome ? "outcome" : string.Empty)">@(isOutcome ? "−" : "+")@Math.Abs(transaction.Amount).ToString("N2") @transaction.CurrencyCode</span>
+                    <div class="transaction-list-actions">
+                        @if (isTransfer && transaction.TransferId.HasValue)
+                        {
+                            @if (transaction.CounterpartAmount.HasValue)
+                            {
+                                <a class="transaction-action-button" asp-controller="Transaction" asp-action="EditTransfer" asp-route-transferId="@transaction.TransferId" data-edit-transfer aria-label="Edit transfer">Edit</a>
+                            }
+                            <form asp-controller="Transaction" asp-action="DeleteTransfer" asp-route-transferId="@transaction.TransferId" method="post" data-delete-transfer>
+                                @Html.AntiForgeryToken()
+                                <input type="hidden" name="period" value="@Model.Period" />
+                                <input type="hidden" name="offset" value="@Model.Offset" />
+                                <button class="transaction-action-button delete" type="submit" aria-label="Delete transfer">Delete</button>
+                            </form>
+                        }
+                        else
+                        {
+                            <a class="transaction-action-button" asp-controller="Transaction" asp-action="Edit" asp-route-transactionId="@transaction.Id" data-edit-transaction aria-label="Edit transaction">Edit</a>
+                            <form asp-controller="Transaction" asp-action="Delete" asp-route-transactionId="@transaction.Id" method="post" data-delete-transaction>
+                                @Html.AntiForgeryToken()
+                                <input type="hidden" name="period" value="@Model.Period" />
+                                <input type="hidden" name="offset" value="@Model.Offset" />
+                                <button class="transaction-action-button delete" type="submit" aria-label="Delete transaction">Delete</button>
+                            </form>
+                        }
+                    </div>
+                </article>
+            }
+                </section>
+            }
+            else
+            {
+                <section class="transaction-empty-state" aria-labelledby="empty-transactions-title">
+                    <h2 id="empty-transactions-title">No transactions for this period</h2>
+                    <p>Try another date range or add a new transaction to keep your money activity up to date.</p>
+                </section>
+            }
+        </main>
+        @if (Model.CurrencyBalances.Any() || Model.PeriodBalances.Any())
+        {
+            <aside class="transaction-sidebar" aria-label="Account and period overview">
+                @if (Model.PeriodBalances.Any())
+                {
+                    <section class="transaction-summary-section transaction-period-summary" aria-label="Balance for selected period">
+                        <h2 class="transaction-section-heading">Period balance</h2>
+                        @foreach (var periodBalance in Model.PeriodBalances)
+                        {
+                            <div class="transaction-period-balance">
+                                <div class="transaction-period-currency">@periodBalance.CurrencyCode</div>
+                                <div class="transaction-period-stat">
+                                    <span>Income</span>
+                                    <strong class="income">+@periodBalance.TotalIncome.ToString("N2") @periodBalance.CurrencyCode</strong>
+                                </div>
+                                <div class="transaction-period-stat">
+                                    <span>Expenses</span>
+                                    <strong class="expense">−@periodBalance.TotalExpenses.ToString("N2") @periodBalance.CurrencyCode</strong>
+                                </div>
+                                <div class="transaction-period-stat difference">
+                                    <span>Difference</span>
+                                    <strong class="@(periodBalance.Difference < 0 ? "expense" : "income")">@(periodBalance.Difference >= 0 ? "+" : "−")@Math.Abs(periodBalance.Difference).ToString("N2") @periodBalance.CurrencyCode</strong>
+                                </div>
+                            </div>
+                        }
+                    </section>
+                }
+                @if (Model.CurrencyBalances.Any())
+                {
+                <section class="transaction-summary-section" aria-label="Totals by currency">
+                            <h2 class="transaction-section-heading">Totals</h2>
+                            <div class="transaction-balance-grid">
+                                @foreach (var currencyBalance in Model.CurrencyBalances)
+                                {
+                                    <article class="transaction-balance-total">
+                                        <span class="transaction-balance-label">TOTAL IN @currencyBalance.CurrencyCode</span>
+                                        <p>@currencyBalance.TotalBalance.ToString("N2") @currencyBalance.CurrencyCode</p>
+                                    </article>
+                                }
+                            </div>
+                        </section>
+                        }
+                        @if (Model.CurrencyBalances.Any())
+                        {
+                            <section class="transaction-account-section" aria-label="Accounts">
+                                <h2 class="transaction-section-heading">Accounts</h2>
+                                <div class="transaction-account-grid">
+                                    @foreach (var currencyBalance in Model.CurrencyBalances)
+                                    {
+                                        @foreach (var account in currencyBalance.Accounts)
+                                        {
+                                            <a class="transaction-account-item" asp-controller="Account" asp-action="Details" asp-route-accountId="@account.Id">
+                                                <h3>@account.Name</h3>
+                                                <span>@account.Balance.ToString("N2") @currencyBalance.CurrencyCode</span>
+                                            </a>
+                                        }
+                                    }
+                                </div>
+                            </section>
+                        }
+                    </aside>
+                }
+            </div>
+        </div>
+
+        <template id="transaction-create-modal-template">
+    <partial name="_CreateTransactionModal" />
+</template>
+<template id="transfer-modal-template">
+    <partial name="_TransferModal" />
+</template>
+<template id="category-create-modal-template">
+    <partial name="~/Views/Category/_CreateCategoryModal.cshtml" />
+</template>
+
+@section Scripts {
+    <script src="~/js/site-categories.js" asp-append-version="true"></script>
+}

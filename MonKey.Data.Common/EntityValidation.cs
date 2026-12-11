@@ -6,8 +6,10 @@
         {
             public const int AccountNameMinLength = 3;
             public const int AccountNameMaxLength = 15;
-            public const int DescriptionNameMinLength = 3;
-            public const int DescriptionNameMaxLength = 15;
+            public const int DescriptionNameMinLength = 5;
+            public const int DescriptionNameMaxLength = 200;
+            public const string MinBalanceValue = "-999999999999.99";
+            public const string MaxBalanceValue = "999999999999.99";
         }
 
         public static class Category
@@ -20,7 +22,10 @@
 
         public static class Transaction
         {
-            public const string AmountPrecisionType = "decimal(14,2)";
+            public const string MoneyPrecisionType = "decimal(14,2)";
+            public const string ExchangeRatePrecisionType = "decimal(18,8)";
+            public const int DescriptionNameMinLength = 5;
+            public const int DescriptionNameMaxLength = 200;
         }
 
         public static class Currency

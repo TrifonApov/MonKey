@@ -1,9 +1,15 @@
 namespace MonKey.Web
 {
     using Data.Models;
+    using Data.Repository;
+    using Infrastructure.Extensions;
     using Microsoft.AspNetCore.Identity;
     using Microsoft.EntityFrameworkCore;
     using MonKey.Data;
+    using Services.AutoMapping;
+    using Services.Core;
+    using Services.Models.Account;
+    using ViewModels.Account;
 
     public class Program
     {
@@ -18,16 +24,15 @@ namespace MonKey.Web
                                       throw new InvalidOperationException(
                                           "Connection string 'DefaultConnection' not found.");
             
-            //TODO: AutoMapperConfig.RegisterMappings();
+            AutoMapperConfig.RegisterMappings(typeof(AccountDto).Assembly, typeof(AccountViewModel).Assembly);
 
             builder.Services.AddDbContext<MonkeyDbContext>(options =>
-                options.UseSqlServer(connectionString));
+                options.UseSqlServer(connectionString, sql => sql.EnableRetryOnFailure()));
 
             builder.Services.AddDatabaseDeveloperPageExceptionFilter();
 
-            //TODO: Add extensions in Monkey.Web.Infrastructure for register repositories and services
-            //builder.Services.RegisterRepositories(typeof(MovieRepository));
-            //builder.Services.RegisterUserServices(typeof(MovieService));
+            builder.Services.RegisterRepositories(typeof(AccountRepository));
+            builder.Services.RegisterUserServices(typeof(AccountService));
 
             //TODO: Add extensions in Monkey.Web.Infrastructure
             //builder.Services.AddTransient<IIdentitySeeder, IdentitySeeder>();
@@ -35,7 +40,7 @@ namespace MonKey.Web
             //TODO: Slug
             //builder.Services.AddSingleton<ISlugGenerator, SlugGenerator>();
 
-            builder.Services.AddDefaultIdentity<ApplicationUser>(options => options.SignIn.RequireConfirmedAccount = true)
+            builder.Services.AddDefaultIdentity<ApplicationUser>()
                 .AddRoles<IdentityRole<Guid>>()
                 .AddEntityFrameworkStores<MonkeyDbContext>();
 
@@ -54,8 +59,7 @@ namespace MonKey.Web
 
             builder.Services.AddControllersWithViews();
 
-            // TODO: Add AutoMapper
-            // builder.Services.AddSingleton(AutoMapperConfig.MapperInstance);
+            builder.Services.AddSingleton(AutoMapperConfig.MapperInstance);
 
             builder.Services.Configure<IdentityOptions>(options =>
             {

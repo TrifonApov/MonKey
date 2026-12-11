@@ -1,0 +1,31 @@
+namespace MonKey.Data.Repository.Contracts
+{
+    using Models;
+
+    public interface ITransactionRepository
+    {
+        Task<IEnumerable<Transaction>> GetUserTransactionsAsync(Guid userId, DateTime from, DateTime to);
+
+        Task<Transaction?> GetUserTransactionAsync(Guid userId, Guid transactionId);
+
+        Task<IEnumerable<Account>> GetUserAccountsAsync(Guid userId);
+
+        Task<IEnumerable<Category>> GetCategoriesAsync();
+
+        Task<IDictionary<Guid, int>> GetCategoryTransactionCountsAsync();
+
+        Task<bool> CreateTransactionAsync(Guid userId, Transaction transaction);
+
+        Task<bool> UpdateTransactionAsync(Guid userId, Guid transactionId, Transaction transaction);
+
+        Task<bool> DeleteTransactionAsync(Guid userId, Guid transactionId);
+
+        Task<IEnumerable<Transaction>> GetUserTransferAsync(Guid userId, Guid transferId);
+
+        Task<bool> CreateTransferAsync(Guid userId, Transaction sourceTransaction, Transaction destinationTransaction);
+
+        Task<bool> UpdateTransferAsync(Guid userId, Guid transferId, Transaction sourceTransaction, Transaction destinationTransaction);
+
+        Task<bool> DeleteTransferAsync(Guid userId, Guid transferId);
+    }
+}

@@ -1,0 +1,59 @@
+<div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content">
+        <div class="modal-header">
+            <div>
+                <p class="section-kicker mb-1" data-transfer-kicker>NEW TRANSFER</p>
+                <h2 class="modal-title fs-5" id="transfer-title">Transfer between accounts</h2>
+            </div>
+            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+        </div>
+        <form action="" method="post" novalidate>
+            @Html.AntiForgeryToken()
+            <input type="hidden" name="ReturnTo" value="Transactions" />
+            <div class="modal-body">
+                <div class="alert alert-danger d-none" role="alert" data-form-error></div>
+                <div class="mb-3">
+                    <label class="form-label" for="transfer-source">From account</label>
+                    <select class="form-select" id="transfer-source" name="SourceAccountId" required>
+                        <option value="">Select source account</option>
+                    </select>
+                    <div class="invalid-feedback" data-validation-for="SourceAccountId"></div>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label" for="transfer-destination">To account</label>
+                    <select class="form-select" id="transfer-destination" name="DestinationAccountId" required>
+                        <option value="">Select destination account</option>
+                    </select>
+                    <div class="invalid-feedback" data-validation-for="DestinationAccountId"></div>
+                </div>
+                <div class="row g-3">
+                    <div class="col-sm-6 mb-3">
+                        <label class="form-label" for="transfer-amount">Amount to transfer</label>
+                        <input class="form-control" id="transfer-amount" name="Amount" type="number" min="0.01" max="999999999999.99" step="0.01" required />
+                        <div class="invalid-feedback" data-validation-for="Amount"></div>
+                    </div>
+                    <div class="col-sm-6 mb-3" data-exchange-rate-group>
+                        <label class="form-label" for="transfer-exchange-rate">Exchange rate</label>
+                        <input class="form-control" id="transfer-exchange-rate" name="ExchangeRate" type="number" min="0.00000001" step="0.00000001" required value="1" />
+                        <div class="form-text">Destination currency per 1 source currency</div>
+                        <div class="invalid-feedback" data-validation-for="ExchangeRate"></div>
+                    </div>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label" for="transfer-date">Date</label>
+                    <input class="form-control" id="transfer-date" name="DateCreated" type="datetime-local" required />
+                    <div class="invalid-feedback" data-validation-for="DateCreated"></div>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label" for="transfer-description">Description <span class="text-muted">(optional)</span></label>
+                    <textarea class="form-control" id="transfer-description" name="Description" rows="2" maxlength="200"></textarea>
+                    <div class="invalid-feedback" data-validation-for="Description"></div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+                <button type="submit" class="btn btn-primary" data-submit-transfer>Transfer</button>
+            </div>
+        </form>
+    </div>
+</div>

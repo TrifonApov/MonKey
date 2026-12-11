@@ -9,6 +9,11 @@ namespace MonKey.Controllers
     {
         public IActionResult Index()
         {
+            if (User.Identity?.IsAuthenticated == true)
+            {
+                return RedirectToAction("Index", "Transaction");
+            }
+
             return View();
         }
 

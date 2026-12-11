@@ -363,3 +363,4 @@ MigrationBackup/
 FodyWeavers.xsd
 /.claude
 /.mcp.json
+/MonKey/appsettings.Production.json

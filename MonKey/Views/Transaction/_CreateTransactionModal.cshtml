@@ -1,0 +1,61 @@
+<div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content">
+        <div class="modal-header">
+            <div>
+                <p class="section-kicker mb-1">NEW TRANSACTION</p>
+                <h2 class="modal-title fs-5" id="transaction-create-title">Add a transaction</h2>
+            </div>
+            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+        </div>
+        <form action="" method="post" novalidate data-category-create-url="@Url.Action("Create", "Category")">
+            @Html.AntiForgeryToken()
+            <div class="modal-body">
+                <div class="alert alert-danger d-none" role="alert" data-form-error></div>
+                <div class="row g-3">
+                    <div class="col-sm-6">
+                        <label class="form-label" for="transaction-type">Type</label>
+                        <select class="form-select" id="transaction-type" name="TransactionType" required>
+                            <option value="1">Income</option>
+                            <option value="2" selected>Expense</option>
+                        </select>
+                        <div class="invalid-feedback" data-validation-for="TransactionType"></div>
+                    </div>
+                    <div class="col-sm-6">
+                        <label class="form-label" for="transaction-amount">Amount</label>
+                        <input class="form-control" id="transaction-amount" name="Amount" type="number" min="0.01" max="999999999999.99" step="0.01" required />
+                        <div class="invalid-feedback" data-validation-for="Amount"></div>
+                    </div>
+                    <div class="col-12">
+                        <label class="form-label" for="transaction-account">Account</label>
+                        <select class="form-select" id="transaction-account" name="AccountId" required>
+                            <option value="">Select account</option>
+                        </select>
+                        <div class="invalid-feedback" data-validation-for="AccountId"></div>
+                    </div>
+                    <div class="col-12">
+                        <span class="form-label d-block">Category</span>
+                        <input id="transaction-category" name="CategoryId" type="hidden" />
+                        <div class="transaction-category-picker" data-category-shortlist role="group" aria-label="Most used categories"></div>
+                        <div class="transaction-category-current d-none" data-selected-category aria-live="polite"></div>
+                        <button class="transaction-category-more" type="button" data-open-category-picker aria-haspopup="dialog">More categories</button>
+                        <div class="invalid-feedback" data-validation-for="CategoryId"></div>
+                    </div>
+                    <div class="col-12">
+                        <label class="form-label" for="transaction-date">Date</label>
+                        <input class="form-control" id="transaction-date" name="DateCreated" type="datetime-local" required />
+                        <div class="invalid-feedback" data-validation-for="DateCreated"></div>
+                    </div>
+                    <div class="col-12">
+                        <label class="form-label" for="transaction-description">Description <span class="text-muted">(optional)</span></label>
+                        <textarea class="form-control" id="transaction-description" name="Description" rows="2" maxlength="200"></textarea>
+                        <div class="invalid-feedback" data-validation-for="Description"></div>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+                <button type="submit" class="btn btn-primary" data-submit-transaction>Create transaction</button>
+            </div>
+        </form>
+    </div>
+</div>
