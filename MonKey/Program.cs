@@ -3,6 +3,7 @@ namespace MonKey.Web
     using Data.Models;
     using Data.Repository;
     using Infrastructure.Extensions;
+    using Microsoft.AspNetCore.DataProtection;
     using Microsoft.AspNetCore.Identity;
     using Microsoft.EntityFrameworkCore;
     using MonKey.Data;
@@ -28,6 +29,16 @@ namespace MonKey.Web
 
             builder.Services.AddDbContext<MonkeyDbContext>(options =>
                 options.UseSqlServer(connectionString, sql => sql.EnableRetryOnFailure()));
+
+            builder.Services.AddDataProtection()
+                .PersistKeysToDbContext<MonkeyDbContext>()
+                .SetApplicationName("MonKey");
+
+            builder.Services.ConfigureApplicationCookie(options =>
+            {
+                options.ExpireTimeSpan = TimeSpan.FromDays(30);
+                options.SlidingExpiration = true;
+            });
 
             builder.Services.AddDatabaseDeveloperPageExceptionFilter();
 
