@@ -14,7 +14,7 @@
 
         Task<bool> DeleteAccountAsync(Guid accountId);
 
-        Task<bool> AccountExistsAsync(Guid accountId);
+        Task<bool> AccountExistsAsync(Guid userId, Guid accountId);
 
         Task<bool> CreateAccountAsync(Account account);
     }

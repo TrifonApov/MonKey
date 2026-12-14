@@ -117,7 +117,7 @@
             catch (EntityPersistFailureException)
             {
                 ModelState.AddModelError(string.Empty, CreateAccountFailureMessage);
-                return RedirectToAction(nameof(Create));
+                return ValidationProblem(ModelState);
             }
             //TODO: Catch if the Account name is not unique and give the propper message
 
@@ -126,10 +126,15 @@
 
         [HttpGet]
         public async Task<IActionResult> Details(Guid accountId)
-        {
+        {     
             if (accountId == Guid.Empty)
             {
                 return BadRequest();
+            }
+
+            if (!await accountService.AccountExistsAsync(GetUserGuid(), accountId))
+            {
+                return NotFound();
             }
 
             AccountDto? accountDto = await accountService
@@ -153,6 +158,11 @@
             {
                 return BadRequest();
             }
+            
+            if (!await accountService.AccountExistsAsync(GetUserGuid(), accountId))
+            {
+                return NotFound();
+            }
 
             AccountDto? accountDto = await accountService.GetAccountDetailsById(accountId);
 
@@ -175,7 +185,7 @@
                 return BadRequest();
             }
 
-            if (!await accountService.AccountExistsAsync(accountId))
+            if (!await accountService.AccountExistsAsync(GetUserGuid(), accountId))
             {
                 return NotFound();
             }
@@ -216,7 +226,7 @@
                 return BadRequest();
             }
 
-            if (!await accountService.AccountExistsAsync(accountId))
+            if (!await accountService.AccountExistsAsync(GetUserGuid(), accountId))
             {
                 return NotFound();
             }

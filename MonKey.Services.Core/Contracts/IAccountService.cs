@@ -16,7 +16,7 @@
 
         Task UpdateAccountAsync(Guid accountId, CreateAccountDto accountDto);
 
-        Task<bool> AccountExistsAsync(Guid accountId);
+        Task<bool> AccountExistsAsync(Guid userId, Guid accountId);
 
         Task DeleteAccountAsync(Guid accountId);
     }

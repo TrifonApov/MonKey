@@ -75,9 +75,9 @@
             return await SaveChangesAsync() > 0;
         }
 
-        public async Task<bool> AccountExistsAsync(Guid accountId)
+        public async Task<bool> AccountExistsAsync(Guid userId, Guid accountId)
         {
-            return await DbContext.Accounts.AnyAsync(a => a.Id == accountId);
+            return await DbContext.Accounts.AnyAsync(a => a.Id == accountId && a.OwnerId == userId);
         }
 
         public async Task<bool> CreateAccountAsync(Account account)
