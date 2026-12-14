@@ -7,7 +7,7 @@
     using Services.Models.Category;
     using Web.ViewModels.Category;
 
-    public class CategoryController : Controller
+    public class CategoryController : BaseController
     {
         private readonly ICategoryService categoryService;
         private readonly IMapper mapper;
