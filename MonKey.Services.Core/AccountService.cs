@@ -61,10 +61,10 @@
             }
         }
 
-        public async Task<bool> AccountExistsAsync(Guid accountId)
+        public async Task<bool> AccountExistsAsync(Guid userId, Guid accountId)
         {
             bool accountExistsAsync = await accountRepository
-                .AccountExistsAsync(accountId);
+                .AccountExistsAsync(userId, accountId);
 
             return accountExistsAsync;
         }

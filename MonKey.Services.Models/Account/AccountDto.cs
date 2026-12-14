@@ -17,5 +17,7 @@
         public string CurrencyName { get; set; } = null!;
 
         public string CurrencyCode { get; set; } = null!;
+
+        public Guid OwnerId { get; set; }
     }
 }
