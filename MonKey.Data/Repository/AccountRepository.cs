@@ -80,6 +80,21 @@
             return await DbContext.Accounts.AnyAsync(a => a.Id == accountId && a.OwnerId == userId);
         }
 
+        public async Task<bool> AccountNameExistsAsync(Guid userId, string name, Guid? excludedAccountId = null)
+        {
+            // SQL Server's default collation compares case-insensitively, the same
+            // way the unique (OwnerId, Name) index does, so "cash" matches "Cash".
+            return await DbContext.Accounts
+                .AnyAsync(a => a.OwnerId == userId
+                               && a.Name == name
+                               && (excludedAccountId == null || a.Id != excludedAccountId));
+        }
+
+        public async Task<bool> CurrencyExistsAsync(Guid currencyId)
+        {
+            return await DbContext.Currencies.AnyAsync(c => c.Id == currencyId);
+        }
+
         public async Task<bool> CreateAccountAsync(Account account)
         {
             await DbContext.Accounts.AddAsync(account);

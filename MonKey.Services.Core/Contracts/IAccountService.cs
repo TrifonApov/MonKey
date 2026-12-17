@@ -18,6 +18,10 @@
 
         Task<bool> AccountExistsAsync(Guid userId, Guid accountId);
 
+        Task<bool> IsAccountNameTakenAsync(Guid userId, string name, Guid? excludedAccountId = null);
+
+        Task<bool> CurrencyExistsAsync(Guid currencyId);
+
         Task DeleteUserAccountAsync(Guid userId, Guid accountId);
     }
 }

@@ -1,7 +1,6 @@
 ﻿namespace MonKey.Controllers
 {
     using AutoMapper;
-    using GCommon;
     using Microsoft.AspNetCore.Mvc;
     using MonKey.GCommon.Exceptions;
     using Services.Core.Contracts;
@@ -11,7 +10,6 @@
     using Web.ViewModels.Account;
     using Web.ViewModels.Currency;
     using static GCommon.OutputMessages.Account;
-    using static GCommon.OutputMessages.User;
 
     public class AccountController : BaseController
     {
@@ -89,21 +87,23 @@
 
             if (model.CurrencyId == Guid.Empty)
             {
-                ModelState.AddModelError(nameof(model.CurrencyId), "Select a currency.");
+                ModelState.AddModelError(nameof(model.CurrencyId), SelectCurrencyMessage);
+            }
+            else if (!await accountService.CurrencyExistsAsync(model.CurrencyId))
+            {
+                ModelState.AddModelError(nameof(model.CurrencyId), CurrencyNotAvailableMessage);
+            }
+
+            if (!string.IsNullOrWhiteSpace(model.Name)
+                && await accountService.IsAccountNameTakenAsync(userId, model.Name))
+            {
+                ModelState.AddModelError(nameof(model.Name), AccountNameTakenMessage);
             }
 
             if (!ModelState.IsValid)
             {
-                return BadRequest(new
-                {
-                    errors = ModelState
-                        .Where(entry => entry.Value?.Errors.Count > 0)
-                        .ToDictionary(
-                            entry => entry.Key,
-                            entry => entry.Value!.Errors.Select(error => error.ErrorMessage).ToArray()),
-                });
+                return BadRequestWithModelErrors();
             }
-
 
             try
             {
@@ -117,9 +117,8 @@
             catch (EntityPersistFailureException)
             {
                 ModelState.AddModelError(string.Empty, CreateAccountFailureMessage);
-                return ValidationProblem(ModelState);
+                return BadRequestWithModelErrors();
             }
-            //TODO: Catch if the Account name is not unique and give the propper message
 
             return Ok(new { redirectUrl = Url.Action(nameof(Index)) });
         }
@@ -176,6 +175,14 @@
                 return BadRequest();
             }
 
+            Guid userId = GetUserGuid();
+
+            if (!string.IsNullOrWhiteSpace(model.Name)
+                && await accountService.IsAccountNameTakenAsync(userId, model.Name, excludedAccountId: accountId))
+            {
+                ModelState.AddModelError(nameof(model.Name), AccountNameTakenMessage);
+            }
+
             if (!ModelState.IsValid)
             {
                 return View(model);
@@ -186,7 +193,7 @@
                 CreateAccountDto accountDto = mapper
                     .Map<CreateAccountDto>(model);
 
-                await accountService.UpdateUserAccountAsync(GetUserGuid(), accountId, accountDto);
+                await accountService.UpdateUserAccountAsync(userId, accountId, accountDto);
             }
             catch (EntityNotFoundException)
             {

@@ -5,6 +5,7 @@
     using Data.Models;
     using Data.Repository.Contracts;
     using GCommon.Exceptions;
+    using Microsoft.EntityFrameworkCore;
     using Models.Account;
     using Models.Currency;
 
@@ -53,7 +54,16 @@
         {
             Account account = mapper.Map<Account>(accountDto);
 
-            bool result = await accountRepository.CreateAccountAsync(account);
+            bool result;
+            try
+            {
+                result = await accountRepository.CreateAccountAsync(account);
+            }
+            catch (DbUpdateException ex)
+            {
+                // e.g. the unique (OwnerId, Name) index when two requests race past the name check
+                throw new EntityPersistFailureException(ex.Message, ex);
+            }
 
             if (!result)
             {
@@ -67,6 +77,18 @@
                 .AccountExistsAsync(userId, accountId);
 
             return accountExistsAsync;
+        }
+
+        public async Task<bool> IsAccountNameTakenAsync(Guid userId, string name, Guid? excludedAccountId = null)
+        {
+            return await accountRepository
+                .AccountNameExistsAsync(userId, name, excludedAccountId);
+        }
+
+        public async Task<bool> CurrencyExistsAsync(Guid currencyId)
+        {
+            return await accountRepository
+                .CurrencyExistsAsync(currencyId);
         }
 
         public async Task DeleteUserAccountAsync(Guid userId, Guid accountId)
@@ -95,9 +117,17 @@
             account.Name = accountDto.Name;
             account.Balance = accountDto.Balance;
             account.Description = accountDto.Description;
-            
-            bool result = await accountRepository
-                .UpdateAccountAsync(account);
+
+            bool result;
+            try
+            {
+                result = await accountRepository
+                    .UpdateAccountAsync(account);
+            }
+            catch (DbUpdateException ex)
+            {
+                throw new EntityPersistFailureException(ex.Message, ex);
+            }
 
             if (!result)
             {

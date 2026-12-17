@@ -16,6 +16,7 @@
     <section class="account-card" aria-label="Edit @Model.Name">
         <form asp-controller="Account" asp-action="Edit" asp-route-accountId="@Model.Id" method="post">
             <input asp-for="Id" type="hidden" />
+            <input asp-for="CurrencyCode" type="hidden" />
             <div asp-validation-summary="ModelOnly" class="text-danger mb-3" role="alert"></div>
 
             <div class="mb-3">
