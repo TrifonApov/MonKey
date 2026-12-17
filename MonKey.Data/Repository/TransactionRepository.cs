@@ -94,7 +94,10 @@ namespace MonKey.Data.Repository
                 .FirstOrDefaultAsync(current => current.Id == transactionId
                     && current.Account.OwnerId == userId);
 
-            if (existingTransaction == null || existingTransaction.TransactionType == TransactionType.Transfer)
+            // Transfers have their own edit flow; adjustments are changed by adding a new
+            // adjustment (or deleting this one), never by turning them into income/expense.
+            if (existingTransaction == null
+                || existingTransaction.TransactionType is TransactionType.Transfer or TransactionType.Adjustment)
             {
                 return false;
             }

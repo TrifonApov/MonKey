@@ -97,11 +97,49 @@
             return await DbContext.Currencies.AnyAsync(c => c.Id == currencyId);
         }
 
+        public async Task<decimal?> AdjustBalanceAsync(Guid userId, Guid accountId, decimal actualBalance, string description)
+        {
+            Account? account = await DbContext.Accounts
+                .FirstOrDefaultAsync(a => a.Id == accountId && a.OwnerId == userId);
+
+            if (account == null)
+            {
+                return null;
+            }
+
+            // The difference is worked out from the balance as it is now in the
+            // database, not from what the form showed when it was opened.
+            decimal difference = actualBalance - account.Balance;
+
+            if (difference == 0)
+            {
+                return 0;
+            }
+
+            DateTime now = DateTime.Now;
+            account.Balance += difference;
+            await DbContext.Transactions.AddAsync(new Transaction
+            {
+                Id = Guid.NewGuid(),
+                TransactionType = TransactionType.Adjustment,
+                Amount = difference,
+                Description = description,
+                DateCreated = now,
+                DateModified = now,
+                AccountId = account.Id
+            });
+
+            await SaveChangesAsync();
+
+            return difference;
+        }
+
         public async Task<bool> CreateAccountAsync(Account account)
         {
             await DbContext.Accounts.AddAsync(account);
-            
-            bool result = await SaveChangesAsync() == 1;
+
+            // The account may come with its opening-balance transaction, so more than one row.
+            bool result = await SaveChangesAsync() > 0;
 
             return result;
         }

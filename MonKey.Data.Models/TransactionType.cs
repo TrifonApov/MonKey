@@ -4,6 +4,10 @@
     {
         Income = 1,
         Outcome = 2,
-        Transfer = 3
+        Transfer = 3,
+
+        // Opening balance or a manual balance correction. Has no category and is
+        // not income or spending, so statistics leave it out.
+        Adjustment = 4
     }
 }

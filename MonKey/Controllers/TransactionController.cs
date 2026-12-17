@@ -371,7 +371,7 @@ namespace MonKey.Controllers
                 return NotFound();
             }
 
-            if (transaction.TransferId.HasValue)
+            if (transaction.TransferId.HasValue || transaction.TransactionType == TransactionType.Adjustment)
             {
                 return BadRequest();
             }

@@ -221,6 +221,81 @@
             return View(model);
         }
 
+        [HttpGet]
+        public async Task<IActionResult> AdjustBalance(Guid accountId)
+        {
+            if (accountId == Guid.Empty)
+            {
+                return BadRequest();
+            }
+
+            AccountDto? accountDto = await accountService
+                .GetUserAccountByIdAsync(GetUserGuid(), accountId);
+
+            if (accountDto == null)
+            {
+                return NotFound();
+            }
+
+            AccountAdjustBalanceViewModel model = mapper
+                .Map<AccountAdjustBalanceViewModel>(accountDto);
+            model.ActualBalance = accountDto.Balance;
+
+            return View(model);
+        }
+
+        [HttpPost]
+        public async Task<IActionResult> AdjustBalance(Guid accountId, AccountAdjustBalanceViewModel model)
+        {
+            if (accountId == Guid.Empty)
+            {
+                return BadRequest();
+            }
+
+            Guid userId = GetUserGuid();
+
+            if (ModelState.IsValid)
+            {
+                try
+                {
+                    decimal difference = await accountService
+                        .AdjustBalanceAsync(userId, accountId, model.ActualBalance, model.Note);
+
+                    if (difference != 0)
+                    {
+                        return RedirectToAction(nameof(Details), new { accountId });
+                    }
+
+                    ModelState.AddModelError(nameof(model.ActualBalance),
+                        string.Format(BalanceAlreadyMatchesMessage, model.ActualBalance.ToString("N2")));
+                }
+                catch (EntityNotFoundException)
+                {
+                    return NotFound();
+                }
+                catch (EntityPersistFailureException)
+                {
+                    ModelState.AddModelError(string.Empty, AdjustBalanceFailureMessage);
+                }
+            }
+
+            // Showing the form again: keep what the user typed, reload the rest.
+            AccountDto? currentAccount = await accountService
+                .GetUserAccountByIdAsync(userId, accountId);
+
+            if (currentAccount == null)
+            {
+                return NotFound();
+            }
+
+            model.Id = currentAccount.Id;
+            model.Name = currentAccount.Name;
+            model.CurrencyCode = currentAccount.CurrencyCode;
+            model.Balance = currentAccount.Balance;
+
+            return View(model);
+        }
+
         [HttpPost]
         public async Task<IActionResult> Delete(Guid accountId)
         {
