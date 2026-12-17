@@ -1,7 +1,9 @@
-﻿@model AccountFormViewModel
+﻿@model AccountDetailsViewModel
+@using MonKey.Controllers
 
 @{
     ViewData["Title"] = Model.Name;
+    var accountError = TempData[AccountController.AccountErrorTempDataKey] as string;
 }
 
 <div class="container dashboard-page account-page">
@@ -14,23 +16,82 @@
         <a class="btn btn-outline-secondary" asp-controller="Account" asp-action="Index">Back to accounts</a>
     </section>
 
-    <article class="account-card" aria-label="Account details for @Model.Name">
+    @if (!string.IsNullOrEmpty(accountError))
+    {
+        <div class="alert alert-danger" role="alert">@accountError</div>
+    }
+
+    <article class="account-card @(Model.IsArchived ? "archived" : string.Empty)" aria-label="Account details for @Model.Name">
         <div class="account-card-heading">
             <span class="account-card-icon" aria-hidden="true">$</span>
             <div class="account-card-title">
-                <h2>@Model.Name</h2>
+                <h2>
+                    @Model.Name
+                    @if (Model.IsArchived)
+                    {
+                        <span class="account-archived-badge">Archived</span>
+                    }
+                </h2>
                 <span class="account-currency">@Model.CurrencyCode</span>
             </div>
         </div>
         <p class="account-balance">@Model.Balance.ToString("N2") @Model.CurrencyCode</p>
         <p class="account-description">@(string.IsNullOrWhiteSpace(Model.Description) ? "No description" : Model.Description)</p>
+
+        @if (Model.IsArchived)
+        {
+            <p class="account-archived-note">
+                This account is archived. It is hidden from your accounts and totals and can't be changed,
+                but its transactions stay in your history. Restore it to use it again.
+            </p>
+        }
+
         <div class="account-card-actions">
-            <a class="btn btn-outline-secondary" asp-controller="Account" asp-action="Edit" asp-route-accountId="@Model.Id">Edit</a>
-            <a class="btn btn-outline-secondary" asp-controller="Account" asp-action="AdjustBalance" asp-route-accountId="@Model.Id">Adjust balance</a>
-            <form class="account-delete-form" asp-controller="Account" asp-action="Delete" asp-route-accountId="@Model.Id" method="post"
-                  data-delete-account data-account-name="@Model.Name">
-                <button class="btn btn-outline-danger" type="submit">Delete</button>
-            </form>
+            @if (Model.IsArchived)
+            {
+                <form asp-controller="Account" asp-action="Restore" asp-route-accountId="@Model.Id" method="post">
+                    <button class="btn btn-primary" type="submit">Restore</button>
+                </form>
+            }
+            else
+            {
+                <a class="btn btn-outline-secondary" asp-controller="Account" asp-action="Edit" asp-route-accountId="@Model.Id">Edit</a>
+                <a class="btn btn-outline-secondary" asp-controller="Account" asp-action="AdjustBalance" asp-route-accountId="@Model.Id">Adjust balance</a>
+                <a class="btn btn-outline-secondary" asp-controller="Transaction" asp-action="Transfer" asp-route-sourceAccountId="@Model.Id" asp-route-returnTo="Accounts"
+                   data-create-transfer aria-haspopup="dialog">Transfer money</a>
+                <form asp-controller="Account" asp-action="Archive" asp-route-accountId="@Model.Id" method="post"
+                      data-archive-account data-account-name="@Model.Name"
+                      data-balance="@(Model.Balance == 0 ? string.Empty : $"{Model.Balance:N2} {Model.CurrencyCode}")">
+                    <button class="btn btn-outline-secondary" type="submit">Archive</button>
+                </form>
+            }
+
+            @if (Model.CanDeletePermanently)
+            {
+                <form class="account-delete-form" asp-controller="Account" asp-action="Delete" asp-route-accountId="@Model.Id" method="post"
+                      data-delete-account data-account-name="@Model.Name" data-transaction-count="@Model.TransactionCount">
+                    <button class="btn btn-outline-danger" type="submit">Delete permanently</button>
+                </form>
+            }
+            else
+            {
+                <button class="btn btn-outline-danger" type="button" disabled aria-describedby="account-delete-blocked">Delete permanently</button>
+            }
         </div>
+
+        @if (!Model.CanDeletePermanently)
+        {
+            <p id="account-delete-blocked" class="account-delete-blocked">
+                This account has @Model.TransferCount transfer(s) with other accounts, so deleting it would change those accounts too.
+                @(Model.IsArchived ? "It stays archived instead." : "Archive it instead, or delete those transfers first.")
+            </p>
+        }
     </article>
 </div>
+
+@if (!Model.IsArchived)
+{
+    <template id="transfer-modal-template">
+        <partial name="~/Views/Transaction/_TransferModal.cshtml" />
+    </template>
+}

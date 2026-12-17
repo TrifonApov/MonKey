@@ -1,4 +1,4 @@
-@model IEnumerable<AccountViewModel>
+@model AccountIndexViewModel
 
 @{
     ViewData["Title"] = "Your accounts";
@@ -19,10 +19,10 @@
         </div>
     </section>
 
-    @if (Model.Any())
+    @if (Model.Accounts.Any())
     {
         <section class="account-list" aria-label="Your accounts">
-            @foreach (var account in Model)
+            @foreach (var account in Model.Accounts)
             {
                 <article class="account-card">
                     <div class="account-card-heading">
@@ -50,29 +50,36 @@
                     <p class="account-balance">@account.Balance.ToString("N2") @account.CurrencyCode</p>
                     <p class="account-description">@(string.IsNullOrWhiteSpace(account.Description) ? "No description" : account.Description)</p>
                     <a class="account-transfer-link" asp-controller="Transaction" asp-action="Transfer" asp-route-sourceAccountId="@account.Id" asp-route-returnTo="Accounts" data-create-transfer aria-haspopup="dialog">Transfer from this account</a>
-                    @if (account.Transfers.Any())
-                    {
-                        <div class="account-transfer-history" aria-label="Recent transfers">
-                            @foreach (var transfer in account.Transfers)
-                            {
-                                <div class="account-transfer-history-row">
-                                    <span>@transfer.Description <small>@transfer.DateCreated.ToString("MMM d")</small></span>
-                                    <strong class="@(transfer.IsOutgoing ? "outgoing" : "incoming")">@(transfer.IsOutgoing ? "−" : "+")@transfer.Amount.ToString("N2") @transfer.CurrencyCode</strong>
-                                    <span class="account-transfer-actions">
-                                        @if (transfer.IsEditable)
+                    <div class="account-transfer-history" aria-labelledby="recent-activity-@account.Id">
+                        <h3 class="account-activity-heading" id="recent-activity-@account.Id">Recent activity</h3>
+                        @if (!account.RecentActivity.Any())
+                        {
+                            <p class="account-activity-empty">No transactions yet.</p>
+                        }
+                        @foreach (var activity in account.RecentActivity)
+                        {
+                            <div class="account-transfer-history-row">
+                                <span>@activity.Description <small>@activity.DateCreated.ToString("MMM d")</small></span>
+                                <strong class="@(activity.IsOutgoing ? "outgoing" : "incoming")">@(activity.IsOutgoing ? "−" : "+")@activity.Amount.ToString("N2") @activity.CurrencyCode</strong>
+                                <span class="account-transfer-actions">
+                                    @* Only transfers can be changed from here; other transactions are edited on the Transactions page.
+                                       Transfers with an archived account are read-only. *@
+                                    @if (activity.IsTransfer && !activity.IsReadOnly)
+                                    {
+                                        @if (activity.IsEditable)
                                         {
-                                            <a asp-controller="Transaction" asp-action="EditTransfer" asp-route-transferId="@transfer.TransferId" asp-route-returnTo="Accounts" data-edit-transfer aria-label="Edit transfer">Edit</a>
+                                            <a asp-controller="Transaction" asp-action="EditTransfer" asp-route-transferId="@activity.TransferId" asp-route-returnTo="Accounts" data-edit-transfer aria-label="Edit transfer">Edit</a>
                                         }
-                                        <form asp-controller="Transaction" asp-action="DeleteTransfer" asp-route-transferId="@transfer.TransferId" method="post" data-delete-transfer>
+                                        <form asp-controller="Transaction" asp-action="DeleteTransfer" asp-route-transferId="@activity.TransferId" method="post" data-delete-transfer>
                                             @Html.AntiForgeryToken()
                                             <input type="hidden" name="returnTo" value="Accounts" />
                                             <button type="submit" aria-label="Delete transfer">Delete</button>
                                         </form>
-                                    </span>
-                                </div>
-                            }
-                        </div>
-                    }
+                                    }
+                                </span>
+                            </div>
+                        }
+                    </div>
                 </article>
             }
         </section>
@@ -82,9 +89,37 @@
         <section class="account-empty-state" aria-labelledby="empty-accounts-title">
             <span class="account-empty-icon" aria-hidden="true">＋</span>
             <h2 id="empty-accounts-title">Your money story starts here</h2>
-            <p>You don't have any accounts yet. Add your first account to keep your balances together in one place.</p>
+            @if (Model.ArchivedAccounts.Any())
+            {
+                <p>You don't have any active accounts. Create a new one, or restore an archived account below.</p>
+            }
+            else
+            {
+                <p>You don't have any accounts yet. Add your first account to keep your balances together in one place.</p>
+            }
             <a class="account-create-button" asp-controller="Account" asp-action="Create" data-create-account aria-haspopup="dialog">Create your first account</a>
         </section>
+    }
+
+    @if (Model.ArchivedAccounts.Any())
+    {
+        @* Collapsed by default; the count shows there is something inside. *@
+        <details class="account-archived-section">
+            <summary>Archived (@Model.ArchivedAccounts.Count())</summary>
+            <p class="account-archived-hint">Archived accounts are hidden from your totals and can't be changed. Their transactions stay in your history.</p>
+            <ul class="account-archived-list">
+                @foreach (var account in Model.ArchivedAccounts)
+                {
+                    <li class="account-archived-row">
+                        <a asp-controller="Account" asp-action="Details" asp-route-accountId="@account.Id">@account.Name</a>
+                        <span class="account-archived-balance">@account.Balance.ToString("N2") @account.CurrencyCode</span>
+                        <form asp-controller="Account" asp-action="Restore" asp-route-accountId="@account.Id" method="post">
+                            <button class="btn btn-sm btn-outline-secondary" type="submit">Restore</button>
+                        </form>
+                    </li>
+                }
+            </ul>
+        </details>
     }
 </div>
 <template id="account-create-modal-template">

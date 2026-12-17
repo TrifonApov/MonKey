@@ -468,13 +468,24 @@ namespace MonKey.Controllers
                 TransactionDto? destination = transferGroup.FirstOrDefault(transaction => transaction.Amount > 0);
                 TransactionDto primaryLeg = source ?? transferGroup.First();
                 TransactionViewModel transferViewModel = mapper.Map<TransactionViewModel>(primaryLeg);
-                transferViewModel.TransferFromAccountName = source?.AccountName ?? "Deleted account";
-                transferViewModel.TransferToAccountName = destination?.AccountName ?? "Deleted account";
+                transferViewModel.TransferFromAccountName = TransferAccountLabel(source);
+                transferViewModel.TransferToAccountName = TransferAccountLabel(destination);
+                transferViewModel.AccountIsArchived = source?.AccountIsArchived == true || destination?.AccountIsArchived == true;
                 transferViewModel.CounterpartAmount = destination?.Amount;
                 result.Add(transferViewModel);
             }
 
             return result.OrderByDescending(transaction => transaction.DateCreated).ToArray();
+        }
+
+        private static string TransferAccountLabel(TransactionDto? leg)
+        {
+            if (leg == null)
+            {
+                return "Deleted account";
+            }
+
+            return leg.AccountIsArchived ? $"{leg.AccountName} (archived)" : leg.AccountName;
         }
 
         private static CreateTransferDto CreateTransferDtoFrom(TransferFormViewModel model, decimal exchangeRate)

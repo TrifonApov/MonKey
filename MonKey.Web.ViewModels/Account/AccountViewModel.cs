@@ -17,6 +17,7 @@
 
         public string CurrencyCode { get; set; } = null!;
 
-        public IEnumerable<AccountTransferViewModel> Transfers { get; set; } = [];
+        /// <summary>The latest transactions of any type (income, expense, transfer, adjustment).</summary>
+        public IEnumerable<AccountActivityViewModel> RecentActivity { get; set; } = [];
     }
 }

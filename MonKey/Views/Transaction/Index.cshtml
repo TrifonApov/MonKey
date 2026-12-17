@@ -96,11 +96,16 @@
                     @if (!isTransfer)
                     {
                         <span class="transaction-list-meta">@(isAdjustment ? "Balance adjustment" : transaction.CategoryName)</span>
-                        <span class="transaction-list-meta">@transaction.AccountName</span>
+                        <span class="transaction-list-meta">@transaction.AccountName@(transaction.AccountIsArchived ? " (archived)" : string.Empty)</span>
                     }
-                    <span class="transaction-list-amount @(transaction.TransactionType == MonKey.Data.Models.TransactionType.Outcome ? "outcome" : string.Empty)">@(isOutcome ? "−" : "+")@Math.Abs(transaction.Amount).ToString("N2") @transaction.CurrencyCode</span>
+                    @* Negative adjustments are coloured like expenses; transfers keep their own neutral style. *@
+                    <span class="transaction-list-amount @(transaction.TransactionType == MonKey.Data.Models.TransactionType.Outcome || (isAdjustment && transaction.Amount < 0) ? "outcome" : string.Empty)">@(isOutcome ? "−" : "+")@Math.Abs(transaction.Amount).ToString("N2") @transaction.CurrencyCode</span>
                     <div class="transaction-list-actions">
-                        @if (isTransfer && transaction.TransferId.HasValue)
+                        @if (transaction.AccountIsArchived)
+                        {
+                            @* Archived accounts are read-only: restore the account to change these. *@
+                        }
+                        else if (isTransfer && transaction.TransferId.HasValue)
                         {
                             @if (transaction.CounterpartAmount.HasValue)
                             {

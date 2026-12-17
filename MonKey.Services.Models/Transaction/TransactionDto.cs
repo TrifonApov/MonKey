@@ -24,6 +24,8 @@ namespace MonKey.Services.Models.Transaction
 
         public string AccountName { get; set; } = null!;
 
+        public bool AccountIsArchived { get; set; }
+
         public string CurrencyCode { get; set; } = null!;
 
         public string CategoryName { get; set; } = null!;
@@ -35,6 +37,7 @@ namespace MonKey.Services.Models.Transaction
             configuration
                 .CreateMap<Transaction, TransactionDto>()
                 .ForMember(dto => dto.AccountName, options => options.MapFrom(transaction => transaction.Account.Name))
+                .ForMember(dto => dto.AccountIsArchived, options => options.MapFrom(transaction => transaction.Account.IsDeleted))
                 .ForMember(dto => dto.CurrencyCode, options => options.MapFrom(transaction => transaction.Account.Currency.Code))
                 .ForMember(dto => dto.CategoryName, options => options.MapFrom(transaction => transaction.Category == null ? string.Empty : transaction.Category.Name))
                 .ForMember(dto => dto.CategoryIconUrl, options => options.MapFrom(transaction => transaction.Category == null ? null : transaction.Category.Icon.Url));

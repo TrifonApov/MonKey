@@ -13,6 +13,10 @@
 
     public class AccountController : BaseController
     {
+        public const string AccountErrorTempDataKey = "AccountError";
+
+        private const int RecentActivityCount = 5;
+
         private readonly IAccountService accountService;
         private readonly ITransactionService transactionService;
         private readonly IMapper mapper;
@@ -34,42 +38,37 @@
 
             List<AccountViewModel> accountViewModels = mapper
                 .Map<List<AccountViewModel>>(accounts);
-            IEnumerable<TransactionDto> transactions = await transactionService
-                .GetUserTransactionsAsync(userId, DateTime.MinValue, DateTime.MaxValue);
+            TransactionDto[] transactions = (await transactionService
+                .GetUserTransactionsAsync(userId, DateTime.MinValue, DateTime.MaxValue)).ToArray();
 
-            foreach (IGrouping<Guid, TransactionDto> transferGroup in transactions
+            // Both legs of each transfer, to name the other account ("Transfer to Savings").
+            Dictionary<Guid, TransactionDto[]> transferLegs = transactions
                 .Where(transaction => transaction.TransferId.HasValue)
-                .GroupBy(transaction => transaction.TransferId!.Value))
+                .GroupBy(transaction => transaction.TransferId!.Value)
+                .ToDictionary(group => group.Key, group => group.ToArray());
+
+            ILookup<Guid, TransactionDto> transactionsByAccount = transactions
+                .ToLookup(transaction => transaction.AccountId);
+
+            foreach (AccountViewModel account in accountViewModels)
             {
-                TransactionDto? source = transferGroup.FirstOrDefault(transaction => transaction.Amount < 0);
-                TransactionDto? destination = transferGroup.FirstOrDefault(transaction => transaction.Amount > 0);
-
-                foreach (TransactionDto transferLeg in transferGroup)
-                {
-                    AccountViewModel? account = accountViewModels.FirstOrDefault(item => item.Id == transferLeg.AccountId);
-                    if (account == null)
-                    {
-                        continue;
-                    }
-
-                    bool isOutgoing = transferLeg.Amount < 0;
-                    string otherAccount = isOutgoing
-                        ? destination?.AccountName ?? "Deleted account"
-                        : source?.AccountName ?? "Deleted account";
-                    account.Transfers = account.Transfers.Append(new AccountTransferViewModel
-                    {
-                        TransferId = transferGroup.Key,
-                        IsEditable = source != null && destination != null,
-                        Description = isOutgoing ? $"Transfer to {otherAccount}" : $"Transfer from {otherAccount}",
-                        DateCreated = transferLeg.DateCreated,
-                        Amount = Math.Abs(transferLeg.Amount),
-                        CurrencyCode = transferLeg.CurrencyCode,
-                        IsOutgoing = isOutgoing
-                    }).OrderByDescending(item => item.DateCreated).Take(5).ToArray();
-                }
+                account.RecentActivity = transactionsByAccount[account.Id]
+                    .OrderByDescending(transaction => transaction.DateCreated)
+                    .Take(RecentActivityCount)
+                    .Select(transaction => CreateActivity(transaction, transferLegs))
+                    .ToArray();
             }
 
-            return View(accountViewModels);
+            IEnumerable<AccountDto> archivedAccounts = await accountService
+                .GetArchivedUserAccountsAsync(userId);
+
+            AccountIndexViewModel model = new()
+            {
+                Accounts = accountViewModels,
+                ArchivedAccounts = mapper.Map<List<AccountViewModel>>(archivedAccounts)
+            };
+
+            return View(model);
         }
 
         [HttpGet]
@@ -94,11 +93,7 @@
                 ModelState.AddModelError(nameof(model.CurrencyId), CurrencyNotAvailableMessage);
             }
 
-            if (!string.IsNullOrWhiteSpace(model.Name)
-                && await accountService.IsAccountNameTakenAsync(userId, model.Name))
-            {
-                ModelState.AddModelError(nameof(model.Name), AccountNameTakenMessage);
-            }
+            await AddNameTakenErrorAsync(userId, model.Name);
 
             if (!ModelState.IsValid)
             {
@@ -131,16 +126,22 @@
                 return BadRequest();
             }
 
+            Guid userId = GetUserGuid();
+
             AccountDto? accountDto = await accountService
-                .GetUserAccountByIdAsync(GetUserGuid(), accountId);
+                .GetUserAccountByIdAsync(userId, accountId);
 
             if (accountDto == null)
             {
                 return NotFound();
             }
 
-            AccountFormViewModel accountViewModel = mapper
-                .Map<AccountFormViewModel>(accountDto);
+            AccountDetailsViewModel accountViewModel = mapper
+                .Map<AccountDetailsViewModel>(accountDto);
+            accountViewModel.TransferCount = await accountService
+                .GetTransferCountAsync(userId, accountId);
+            accountViewModel.TransactionCount = await accountService
+                .GetTransactionCountAsync(userId, accountId);
 
             return View(accountViewModel);
         }
@@ -161,6 +162,12 @@
                 return NotFound();
             }
 
+            if (accountDto.IsArchived)
+            {
+                // Archived accounts are read-only; Details offers Restore.
+                return RedirectToAction(nameof(Details), new { accountId });
+            }
+
             AccountEditViewModel accountViewModel = mapper
                 .Map<AccountEditViewModel>(accountDto);
 
@@ -177,11 +184,7 @@
 
             Guid userId = GetUserGuid();
 
-            if (!string.IsNullOrWhiteSpace(model.Name)
-                && await accountService.IsAccountNameTakenAsync(userId, model.Name, excludedAccountId: accountId))
-            {
-                ModelState.AddModelError(nameof(model.Name), AccountNameTakenMessage);
-            }
+            await AddNameTakenErrorAsync(userId, model.Name, excludedAccountId: accountId);
 
             if (ModelState.IsValid)
             {
@@ -235,6 +238,11 @@
             if (accountDto == null)
             {
                 return NotFound();
+            }
+
+            if (accountDto.IsArchived)
+            {
+                return RedirectToAction(nameof(Details), new { accountId });
             }
 
             AccountAdjustBalanceViewModel model = mapper
@@ -312,8 +320,116 @@
             {
                 return NotFound();
             }
+            catch (AccountHasTransfersException ex)
+            {
+                // Normally prevented by the Details page; this covers a stale page or a crafted POST.
+                TempData[AccountErrorTempDataKey] = string.Format(AccountHasTransfersMessage, ex.TransferCount);
+                return RedirectToAction(nameof(Details), new { accountId });
+            }
 
             return RedirectToAction(nameof(Index));
+        }
+
+        [HttpPost]
+        public async Task<IActionResult> Archive(Guid accountId)
+        {
+            return await SetArchivedAsync(accountId, archive: true);
+        }
+
+        [HttpPost]
+        public async Task<IActionResult> Restore(Guid accountId)
+        {
+            return await SetArchivedAsync(accountId, archive: false);
+        }
+
+        private async Task<IActionResult> SetArchivedAsync(Guid accountId, bool archive)
+        {
+            if (accountId == Guid.Empty)
+            {
+                return BadRequest();
+            }
+
+            try
+            {
+                Guid userId = GetUserGuid();
+                if (archive)
+                {
+                    await accountService.ArchiveUserAccountAsync(userId, accountId);
+                }
+                else
+                {
+                    await accountService.RestoreUserAccountAsync(userId, accountId);
+                }
+            }
+            catch (EntityNotFoundException)
+            {
+                return NotFound();
+            }
+            catch (EntityPersistFailureException)
+            {
+                TempData[AccountErrorTempDataKey] = archive ? ArchiveAccountFailureMessage : RestoreAccountFailureMessage;
+                return RedirectToAction(nameof(Details), new { accountId });
+            }
+
+            return RedirectToAction(nameof(Index));
+        }
+
+        private static AccountActivityViewModel CreateActivity(
+            TransactionDto transaction, IReadOnlyDictionary<Guid, TransactionDto[]> transferLegs)
+        {
+            bool isOutgoing = transaction.Amount < 0;
+            AccountActivityViewModel activity = new()
+            {
+                DateCreated = transaction.DateCreated,
+                Amount = Math.Abs(transaction.Amount),
+                CurrencyCode = transaction.CurrencyCode,
+                IsOutgoing = isOutgoing,
+                Description = string.IsNullOrWhiteSpace(transaction.Description)
+                    ? transaction.CategoryName
+                    : transaction.Description
+            };
+
+            if (!transaction.TransferId.HasValue)
+            {
+                return activity;
+            }
+
+            TransactionDto[] legs = transferLegs.TryGetValue(transaction.TransferId.Value, out TransactionDto[]? found)
+                ? found
+                : [transaction];
+            TransactionDto? source = legs.FirstOrDefault(leg => leg.Amount < 0);
+            TransactionDto? destination = legs.FirstOrDefault(leg => leg.Amount > 0);
+            TransactionDto? otherLeg = isOutgoing ? destination : source;
+
+            string otherAccount = otherLeg == null
+                ? "Deleted account"
+                : otherLeg.AccountIsArchived ? $"{otherLeg.AccountName} (archived)" : otherLeg.AccountName;
+            bool involvesArchivedAccount = otherLeg?.AccountIsArchived == true;
+
+            activity.TransferId = transaction.TransferId;
+            activity.Description = isOutgoing ? $"Transfer to {otherAccount}" : $"Transfer from {otherAccount}";
+            activity.IsEditable = source != null && destination != null && !involvesArchivedAccount;
+            activity.IsReadOnly = involvesArchivedAccount;
+
+            return activity;
+        }
+
+        /// <summary>
+        /// Adds the "name taken" error, with a hint to restore when the name belongs to an archived account.
+        /// </summary>
+        private async Task AddNameTakenErrorAsync(Guid userId, string? name, Guid? excludedAccountId = null)
+        {
+            if (string.IsNullOrWhiteSpace(name)
+                || !await accountService.IsAccountNameTakenAsync(userId, name, excludedAccountId))
+            {
+                return;
+            }
+
+            bool takenByArchived = await accountService
+                .IsAccountNameTakenByArchivedAsync(userId, name, excludedAccountId);
+
+            ModelState.AddModelError(nameof(AccountFormViewModel.Name),
+                takenByArchived ? AccountNameTakenByArchivedMessage : AccountNameTakenMessage);
         }
 
         [HttpGet]

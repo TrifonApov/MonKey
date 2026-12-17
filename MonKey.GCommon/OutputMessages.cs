@@ -11,6 +11,10 @@
             public const string CurrencyNotAvailableMessage = "Select an available currency.";
             public const string AdjustBalanceFailureMessage = "An error occurred while adjusting the balance. Please try again in a few minutes.";
             public const string BalanceAlreadyMatchesMessage = "The balance is already {0}. Nothing to adjust.";
+            public const string AccountNameTakenByArchivedMessage = "You have an archived account with this name. Restore it or choose another name.";
+            public const string AccountHasTransfersMessage = "This account has {0} transfer(s) with other accounts, so it can't be deleted permanently. Archive it instead, or delete those transfers first.";
+            public const string ArchiveAccountFailureMessage = "An error occurred while archiving the account. Please try again in a few minutes.";
+            public const string RestoreAccountFailureMessage = "An error occurred while restoring the account. Please try again in a few minutes.";
 
             // Stored as the description of Adjustment transactions
             public const string OpeningBalanceDescription = "Opening balance";

@@ -4,8 +4,17 @@
     using AutoMapping;
     using MonKey.Data.Models;
 
-    public class AccountDto : IMapFrom<Account>, IMapTo<Account>
+    public class AccountDto : IMapFrom<Account>, IMapTo<Account>, IHaveCustomMappings
     {
+        public void CreateMappings(IProfileExpression configuration)
+        {
+            configuration
+                .CreateMap<Account, AccountDto>()
+                .ForMember(dto => dto.IsArchived, options => options.MapFrom(account => account.IsDeleted));
+        }
+
+        public bool IsArchived { get; set; }
+
         public Guid Id { get; set; }
 
         public string Name { get; set; } = null!;
