@@ -11,16 +11,18 @@ namespace MonKey.Controllers
     public class TransactionController : BaseController
     {
         private readonly ITransactionService transactionService;
+        private readonly IAccountService accountService;
         private readonly IMapper mapper;
 
-        public TransactionController(ITransactionService transactionService, IMapper mapper)
+        public TransactionController(ITransactionService transactionService, IAccountService accountService, IMapper mapper)
         {
             this.transactionService = transactionService;
+            this.accountService = accountService;
             this.mapper = mapper;
         }
 
         [HttpGet]
-        public async Task<IActionResult> Index(string? period = "Today", int offset = 0, DateTime? date = null)
+        public async Task<IActionResult> Index(string? period = "Today", int offset = 0, DateTime? date = null, Guid? accountId = null)
         {
             if (!ModelState.IsValid)
             {
@@ -34,6 +36,11 @@ namespace MonKey.Controllers
             if (selectedPeriod == "Today" && date.HasValue)
             {
                 offset = (date.Value.Date - today).Days;
+            }
+
+            if (selectedPeriod == AllTimePeriod)
+            {
+                offset = 0; // there is no previous/next "all time"
             }
 
             if (offset is < -TransactionPeriodOffsetLimit or > TransactionPeriodOffsetLimit)
@@ -56,8 +63,20 @@ namespace MonKey.Controllers
 
             Guid userId = GetUserGuid();
 
+            // Account filter: must be one of the user's accounts (archived ones included,
+            // so their history can still be viewed). Someone else's id is a 404.
+            Services.Models.Account.AccountDto? selectedAccount = null;
+            if (accountId.HasValue)
+            {
+                selectedAccount = await accountService.GetUserAccountByIdAsync(userId, accountId.Value);
+                if (selectedAccount == null)
+                {
+                    return NotFound();
+                }
+            }
+
             TransactionDto[] transactions = (await transactionService
-                .GetUserTransactionsAsync(userId, from, to)).ToArray();
+                .GetUserTransactionsAsync(userId, from, to, selectedAccount?.Id)).ToArray();
             IEnumerable<TransactionViewModel> transactionViewModels = CreateTransactionViewModels(transactions);
             IEnumerable<TransactionAccountDto> accounts = await transactionService.GetUserAccountsAsync(userId);
             IEnumerable<TransactionCurrencyBalanceViewModel> currencyBalances = accounts
@@ -72,9 +91,15 @@ namespace MonKey.Controllers
                 })
                 .ToArray();
 
-            IEnumerable<TransactionPeriodBalanceViewModel> periodBalances = accounts
-                .Select(account => account.CurrencyCode)
-                .Concat(transactions.Select(transaction => transaction.CurrencyCode))
+            // Filtered: only the selected account's currency. Its income/expenses are already
+            // the only ones counted, because transfer legs of other accounts are type Transfer.
+            IEnumerable<string> periodCurrencies = selectedAccount != null
+                ? [selectedAccount.CurrencyCode]
+                : accounts
+                    .Select(account => account.CurrencyCode)
+                    .Concat(transactions.Select(transaction => transaction.CurrencyCode));
+
+            IEnumerable<TransactionPeriodBalanceViewModel> periodBalances = periodCurrencies
                 .Distinct(StringComparer.OrdinalIgnoreCase)
                 .OrderBy(currencyCode => currencyCode, StringComparer.OrdinalIgnoreCase)
                 .Select(currencyCode =>
@@ -107,7 +132,12 @@ namespace MonKey.Controllers
                 PeriodLabel = label,
                 CurrencyBalances = currencyBalances,
                 PeriodBalances = periodBalances,
-                Transactions = transactionViewModels
+                Transactions = transactionViewModels,
+                IsAllTime = selectedPeriod == AllTimePeriod,
+                SelectedAccountId = selectedAccount?.Id,
+                SelectedAccountName = selectedAccount?.Name,
+                SelectedAccountIsArchived = selectedAccount?.IsArchived == true,
+                FilterAccounts = BuildFilterAccounts(accounts, selectedAccount)
             };
 
             return View(model);
@@ -478,6 +508,26 @@ namespace MonKey.Controllers
             return result.OrderByDescending(transaction => transaction.DateCreated).ToArray();
         }
 
+        private IEnumerable<TransactionAccountViewModel> BuildFilterAccounts(
+            IEnumerable<TransactionAccountDto> activeAccounts, Services.Models.Account.AccountDto? selectedAccount)
+        {
+            List<TransactionAccountViewModel> options = mapper
+                .Map<List<TransactionAccountViewModel>>(activeAccounts);
+
+            // An archived account isn't in the active list; keep it selectable while it's the filter.
+            if (selectedAccount != null && options.All(option => option.Id != selectedAccount.Id))
+            {
+                options.Add(new TransactionAccountViewModel
+                {
+                    Id = selectedAccount.Id,
+                    Name = $"{selectedAccount.Name} (archived)",
+                    Balance = selectedAccount.Balance
+                });
+            }
+
+            return options;
+        }
+
         private static string TransferAccountLabel(TransactionDto? leg)
         {
             if (leg == null)
@@ -576,6 +626,11 @@ namespace MonKey.Controllers
                     from = new DateTime(today.Year, 1, 1).AddYears(offset);
                     to = from.AddYears(1);
                     label = from.ToString("yyyy");
+                    break;
+                case AllTimePeriod:
+                    from = DateTime.MinValue;
+                    to = DateTime.MaxValue;
+                    label = "All time";
                     break;
                 default:
                     from = today.AddDays(offset);

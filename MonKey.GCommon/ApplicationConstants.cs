@@ -9,7 +9,9 @@
 
         public const int TransactionPeriodOffsetLimit = 3_000_000;
 
-        public static readonly string[] TransactionPeriods = ["Today", "This Week", "This Month", "This Year"];
+        public const string AllTimePeriod = "All Time";
+
+        public static readonly string[] TransactionPeriods = ["Today", "This Week", "This Month", "This Year", AllTimePeriod];
 
         public const string EuroSign = "€";
 

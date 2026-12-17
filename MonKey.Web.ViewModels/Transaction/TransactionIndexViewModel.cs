@@ -13,5 +13,18 @@ namespace MonKey.Web.ViewModels.Transaction
         public IEnumerable<TransactionPeriodBalanceViewModel> PeriodBalances { get; set; } = [];
 
         public IEnumerable<TransactionViewModel> Transactions { get; set; } = [];
+
+        // Account filter (null = all accounts)
+        public Guid? SelectedAccountId { get; set; }
+
+        public string? SelectedAccountName { get; set; }
+
+        public bool SelectedAccountIsArchived { get; set; }
+
+        /// <summary>Options for the account filter: active accounts, plus the selected one if it is archived.</summary>
+        public IEnumerable<TransactionAccountViewModel> FilterAccounts { get; set; } = [];
+
+        /// <summary>"All Time" has no previous/next period, so the view hides the arrows.</summary>
+        public bool IsAllTime { get; set; }
     }
 }

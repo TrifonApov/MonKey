@@ -414,3 +414,17 @@
   min-width: 58px;
   justify-content: flex-end;
 }
+
+.account-activity-all {
+  display: inline-block;
+  margin-top: 8px;
+  color: var(--orange-deep);
+  font-size: 11px;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.account-activity-all:hover,
+.account-activity-all:focus-visible {
+  text-decoration: underline;
+}

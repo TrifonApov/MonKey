@@ -11,12 +11,19 @@ namespace MonKey.Data.Repository
         {
         }
 
-        public async Task<IEnumerable<Transaction>> GetUserTransactionsAsync(Guid userId, DateTime from, DateTime to)
+        public async Task<IEnumerable<Transaction>> GetUserTransactionsAsync(Guid userId, DateTime from, DateTime to, Guid? accountId = null)
         {
             return await DbContext.Transactions
                 .Where(transaction => transaction.Account.OwnerId == userId
                     && transaction.DateCreated >= from
-                    && transaction.DateCreated < to)
+                    && transaction.DateCreated < to
+                    // Account filter: the account's own transactions, plus the other leg of
+                    // its transfers, so a transfer still shows both accounts ("from X to Y").
+                    && (accountId == null
+                        || transaction.AccountId == accountId
+                        || (transaction.TransferId != null
+                            && DbContext.Transactions.Any(other => other.TransferId == transaction.TransferId
+                                                                   && other.AccountId == accountId))))
                 .Include(transaction => transaction.Account)
                     .ThenInclude(account => account.Currency)
                 .Include(transaction => transaction.Category)

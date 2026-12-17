@@ -723,3 +723,38 @@
     animation-iteration-count: 1 !important;
   }
 }
+
+/* Account filter above the period tabs */
+.transaction-account-filter {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin: 0 0 12px;
+}
+
+.transaction-account-filter label {
+  color: var(--muted-dark);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.transaction-account-filter .form-select {
+  width: auto;
+  min-width: 200px;
+  border-color: var(--line);
+  border-radius: 10px;
+  font-size: 13px;
+}
+
+.transaction-account-filter-clear {
+  color: var(--orange-deep);
+  font-size: 12px;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.transaction-account-filter-clear:hover,
+.transaction-account-filter-clear:focus-visible {
+  text-decoration: underline;
+}

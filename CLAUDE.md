@@ -43,6 +43,8 @@ Repo: github.com/TrifonApov/MonKey
 ## UI conventions
 - Account create uses a modal popup with JS; account Details, Edit and Adjust balance are separate pages
 - Transactions and transfers use modal popups
+- Transactions page: periods Today / This Week / This Month / This Year / All Time, optional ?accountId= filter (own account only, archived allowed; includes the other leg of its transfers). Every link/form on the page keeps accountId; JS redirects after save/delete keep it via keepAccountFilter (site.js)
+- Account cards show "Recent activity" (latest transactions of any type) with "View all transactions" -> Transactions?period=All Time&accountId=
 - Destructive actions ask for confirmation before submitting. Account archive / delete permanently use showConfirmModal / confirmThenSubmit (site.js): a Bootstrap dialog whose confirm button is enabled only after an "I understand…" checkbox is ticked. Transaction/transfer/category deletes still use window.confirm
 - Errors: friendly Views/Shared/Error.cshtml via UseStatusCodePagesWithReExecute("/Home/Error/{0}") (404, 403, 4xx, 500)
 
