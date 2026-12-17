@@ -313,9 +313,16 @@ namespace MonKey.Data.Migrations
                         .HasColumnType("nvarchar(15)")
                         .HasComment("Category's Name");
 
+                    b.Property<Guid>("OwnerId")
+                        .HasColumnType("uniqueidentifier")
+                        .HasComment("Category Owner's ID");
+
                     b.HasKey("Id");
 
                     b.HasIndex("IconId");
+
+                    b.HasIndex("OwnerId", "CategoryType", "Name")
+                        .IsUnique();
 
                     b.ToTable("Categories", t =>
                         {
@@ -969,7 +976,15 @@ namespace MonKey.Data.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
+                    b.HasOne("MonKey.Data.Models.ApplicationUser", "Owner")
+                        .WithMany()
+                        .HasForeignKey("OwnerId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
                     b.Navigation("Icon");
+
+                    b.Navigation("Owner");
                 });
 
             modelBuilder.Entity("MonKey.Data.Models.Transaction", b =>

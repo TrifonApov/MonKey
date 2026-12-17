@@ -55,10 +55,10 @@ namespace MonKey.Services.Core
             return transactionAccountDtos;
         }
 
-        public async Task<IEnumerable<TransactionCategoryDto>> GetCategoriesAsync()
+        public async Task<IEnumerable<TransactionCategoryDto>> GetUserCategoriesAsync(Guid userId)
         {
-            IEnumerable<Category> categories = await transactionRepository.GetCategoriesAsync();
-            IDictionary<Guid, int> transactionCounts = await transactionRepository.GetCategoryTransactionCountsAsync();
+            IEnumerable<Category> categories = await transactionRepository.GetUserCategoriesAsync(userId);
+            IDictionary<Guid, int> transactionCounts = await transactionRepository.GetCategoryTransactionCountsAsync(userId);
 
             return categories
                 .Select(category => new TransactionCategoryDto

@@ -14,7 +14,7 @@ namespace MonKey.Services.Core.Contracts
 
         Task<IEnumerable<TransactionAccountDto>> GetUserAccountsAsync(Guid userId);
 
-        Task<IEnumerable<TransactionCategoryDto>> GetCategoriesAsync();
+        Task<IEnumerable<TransactionCategoryDto>> GetUserCategoriesAsync(Guid userId);
 
         Task<bool> CreateTransactionAsync(Guid userId, CreateTransactionDto transactionDto);
 

@@ -6,6 +6,7 @@
     using Microsoft.EntityFrameworkCore;
 
     [Comment("The Category of the Transaction Performed")]
+    [Index(nameof(OwnerId), nameof(CategoryType), nameof(Name), IsUnique = true)]
     public class Category
     {
         [Comment("Category's GUID")]
@@ -24,6 +25,12 @@
         public Guid IconId { get; set; }
 
         public Icon Icon { get; set; } = null!;
+
+        [Comment("Category Owner's ID")]
+        [ForeignKey(nameof(Owner))]
+        public Guid OwnerId { get; set; }
+
+        public ApplicationUser Owner { get; set; } = null!;
 
         [Comment("All Category's Transactions")]
         public ICollection<Transaction> Transactions { get; set; }

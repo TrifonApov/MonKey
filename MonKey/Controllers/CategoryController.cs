@@ -1,16 +1,19 @@
 ﻿namespace MonKey.Controllers
 {
     using AutoMapper;
+    using Data.Models;
     using GCommon.Exceptions;
     using Microsoft.AspNetCore.Mvc;
     using Services.Core.Contracts;
     using Services.Models.Category;
     using Web.ViewModels.Category;
+    using static GCommon.OutputMessages.Category;
 
     public class CategoryController : BaseController
     {
         private readonly ICategoryService categoryService;
         private readonly IMapper mapper;
+
         public CategoryController(ICategoryService categoryService, IMapper mapper)
         {
             this.categoryService = categoryService;
@@ -21,7 +24,7 @@
         public async Task<IActionResult> Index()
         {
             IEnumerable<CategoryDto> categoryDtos = await categoryService
-                .GetAllCategoriesAsync();
+                .GetUserCategoriesAsync(GetUserGuid());
 
             IEnumerable<CategoryViewModel> categoryViewModels = mapper
                 .Map<IEnumerable<CategoryViewModel>>(categoryDtos);
@@ -34,58 +37,34 @@
         {
             IEnumerable<CategoryIconDto> icons = await categoryService
                 .GetAllIconsAsync();
+
             return Json(icons);
         }
 
         [HttpPost]
         public async Task<IActionResult> Create(CategoryViewModel model)
         {
-            if (!Enum.IsDefined(model.CategoryType))
-            {
-                ModelState.AddModelError(nameof(model.CategoryType), "Select a category type.");
-            }
+            Guid userId = GetUserGuid();
 
-            IEnumerable<CategoryIconDto> icons = await categoryService
-                .GetAllIconsAsync();
-
-            if (model.IconId == Guid.Empty || icons.All(icon => icon.Id != model.IconId))
-            {
-                ModelState.AddModelError(nameof(model.IconId), "Select an available icon.");
-            }
+            await AddCategoryValidationErrorsAsync(userId, model, excludedCategoryId: null);
 
             if (!ModelState.IsValid)
             {
-                return BadRequest(new
-                {
-                    errors = ModelState
-                        .Where(entry => entry.Value?.Errors.Count > 0)
-                        .ToDictionary(
-                            entry => entry.Key,
-                            entry => entry.Value!.Errors.Select(error => error.ErrorMessage).ToArray()),
-                });
+                return BadRequestWithModelErrors();
             }
 
-            CategoryDto categoryDto = mapper
-                .Map<CategoryDto>(model);
+            CategoryDto categoryDto = mapper.Map<CategoryDto>(model);
             CategoryDto createdCategory;
             try
             {
                 createdCategory = await categoryService
-                    .CreateCategoryAsync(categoryDto);
+                    .CreateCategoryAsync(userId, categoryDto);
             }
             catch (EntityPersistFailureException)
             {
                 ModelState.AddModelError(string.Empty, "Could not create the category. Please try again.");
-                return BadRequest(new
-                {
-                    errors = ModelState
-                        .Where(entry => entry.Value?.Errors.Count > 0)
-                        .ToDictionary(
-                            entry => entry.Key,
-                            entry => entry.Value!.Errors.Select(error => error.ErrorMessage).ToArray())
-                });
+                return BadRequestWithModelErrors();
             }
-
 
             return Ok(new { redirectUrl = Url.Action(nameof(Index)), categoryId = createdCategory.Id });
         }
@@ -99,8 +78,8 @@
             }
 
             CategoryDto? category = await categoryService
-                .GetCategoryByIdAsync(categoryId);
-            
+                .GetUserCategoryByIdAsync(GetUserGuid(), categoryId);
+
             if (category == null)
             {
                 return NotFound();
@@ -125,52 +104,50 @@
                 return BadRequest();
             }
 
-            if (await categoryService.GetCategoryByIdAsync(categoryId) == null)
+            Guid userId = GetUserGuid();
+
+            CategoryDto? existing = await categoryService
+                .GetUserCategoryByIdAsync(userId, categoryId);
+
+            if (existing == null)
             {
                 return NotFound();
             }
 
-            if (!Enum.IsDefined(model.CategoryType))
-            {
-                ModelState.AddModelError(nameof(model.CategoryType), "Select a category type.");
-            }
+            await AddCategoryValidationErrorsAsync(userId, model, excludedCategoryId: categoryId);
 
-            IEnumerable<CategoryIconDto> icons = await categoryService.GetAllIconsAsync();
-            if (model.IconId == Guid.Empty || icons.All(icon => icon.Id != model.IconId))
+            // Income transactions must stay in income categories (and expenses in expense ones),
+            // so the type is locked once the category is used.
+            if (model.CategoryType != existing.CategoryType)
             {
-                ModelState.AddModelError(nameof(model.IconId), "Select an available icon.");
+                int transactionCount = await categoryService
+                    .GetTransactionCountAsync(userId, categoryId);
+
+                if (transactionCount > 0)
+                {
+                    ModelState.AddModelError(nameof(model.CategoryType), string.Format(CategoryTypeLockedMessage, transactionCount));
+                }
             }
 
             if (!ModelState.IsValid)
             {
-                return BadRequest(new
-                {
-                    errors = ModelState
-                        .Where(entry => entry.Value?.Errors.Count > 0)
-                        .ToDictionary(
-                            entry => entry.Key,
-                            entry => entry.Value!.Errors.Select(error => error.ErrorMessage).ToArray()),
-                });
+                return BadRequestWithModelErrors();
             }
 
             CategoryDto categoryDto = mapper.Map<CategoryDto>(model);
             try
             {
                 await categoryService
-                    .UpdateCategoryAsync(categoryId, categoryDto);
+                    .UpdateCategoryAsync(userId, categoryId, categoryDto);
+            }
+            catch (EntityNotFoundException)
+            {
+                return NotFound();
             }
             catch (EntityPersistFailureException)
             {
                 ModelState.AddModelError(string.Empty, "Could not update the category. Please try again.");
-                
-                return BadRequest(new
-                {
-                    errors = ModelState
-                        .Where(entry => entry.Value?.Errors.Count > 0)
-                        .ToDictionary(
-                            entry => entry.Key,
-                            entry => entry.Value!.Errors.Select(error => error.ErrorMessage).ToArray())
-                });
+                return BadRequestWithModelErrors();
             }
 
             return Ok(new { redirectUrl = Url.Action(nameof(Index)) });
@@ -187,11 +164,15 @@
             try
             {
                 await categoryService
-                    .DeleteCategoryAsync(categoryId);
+                    .DeleteCategoryAsync(GetUserGuid(), categoryId);
             }
             catch (EntityNotFoundException)
             {
                 return NotFound();
+            }
+            catch (CategoryInUseException ciue)
+            {
+                return BadRequest(new { message = string.Format(CategoryInUseMessage, ciue.TransactionCount) });
             }
             catch (EntityPersistFailureException epfe)
             {
@@ -199,6 +180,29 @@
             }
 
             return Ok(new { redirectUrl = Url.Action(nameof(Index)) });
+        }
+
+        private async Task AddCategoryValidationErrorsAsync(Guid userId, CategoryViewModel model, Guid? excludedCategoryId)
+        {
+            if (!Enum.IsDefined(model.CategoryType))
+            {
+                ModelState.AddModelError(nameof(model.CategoryType), SelectCategoryTypeMessage);
+            }
+
+            IEnumerable<CategoryIconDto> icons = await categoryService
+                .GetAllIconsAsync();
+
+            if (model.IconId == Guid.Empty || icons.All(icon => icon.Id != model.IconId))
+            {
+                ModelState.AddModelError(nameof(model.IconId), IconNotAvailableMessage);
+            }
+
+            if (ModelState.IsValid
+                && await categoryService.IsCategoryNameTakenAsync(userId, model.CategoryType, model.Name, excludedCategoryId))
+            {
+                string typeLabel = model.CategoryType == CategoryType.Income ? "income" : "expense";
+                ModelState.AddModelError(nameof(model.Name), string.Format(CategoryNameTakenMessage, typeLabel));
+            }
         }
     }
 }

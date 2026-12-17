@@ -28,6 +28,11 @@
             public const string UpdateCategoryFailureMessage = "Could not update the category.";
             public const string DeleteCategoryFailureMessage = "Could not delete the category.";
             public const string CategoryNotFoundMessage = "The category with the specified ID was not found.";
+            public const string CategoryNameTakenMessage = "You already have an {0} category with this name.";
+            public const string CategoryInUseMessage = "This category is used by {0} transaction(s), so it can't be deleted. Move those transactions to another category or delete them first.";
+            public const string CategoryTypeLockedMessage = "This category is used by {0} transaction(s), so its type can't be changed.";
+            public const string SelectCategoryTypeMessage = "Select a category type.";
+            public const string IconNotAvailableMessage = "Select an available icon.";
         }
 
         public static class Transaction
