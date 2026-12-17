@@ -9,36 +9,57 @@ Repo: github.com/TrifonApov/MonKey
 - Developed in Visual Studio Community 2026; Git via Visual Studio's Git UI (no Git Bash)
 - NuGet packages: stay on .NET 10.x patch versions (e.g. 10.0.16), do NOT upgrade to v11
 
+## Architecture
+- Layers: Controller -> Service (MonKey.Services.Core) -> Repository (MonKey.Data/Repository) -> EF Core
+- DTOs in MonKey.Services.Models, view models in MonKey.Web.ViewModels; AutoMapper via IMapFrom/IMapTo/IHaveCustomMappings
+- Controllers inherit BaseController: [Authorize], [AutoValidateAntiforgeryToken], GetUserGuid(), BadRequestWithModelErrors() (JSON errors shape used by the modal JS)
+- Ownership: every repository query for user data filters by OwnerId (userId is passed down from the controller); "not found" and "not yours" both return 404
+- Services throw EntityNotFoundException / EntityPersistFailureException (DbUpdateException is wrapped); user-facing messages live in GCommon/OutputMessages
+- Display-only view model properties need both [BindNever] and [ValidateNever] (non-nullable strings are implicitly [Required])
+
 ## Domain model
 - ApplicationUser : IdentityUser – Birthdate, collection of Accounts
 - Account – Guid Id, Name (unique per user), optional Description, Balance, FK to Currency
-  - Balance is stored on the account and updated by transactions (not calculated)
-  - Each account has a single currency; no soft delete for accounts for now
+  - Balance is stored on the account and updated by transactions (not calculated); invariant: Balance = SUM(its transactions' Amount)
+  - Balance is never edited directly: the opening balance is an Adjustment transaction ("Opening balance"); corrections go through Account/AdjustBalance
+  - Edit changes only Name and Description; currency and owner never change
+  - Each account has a single currency; no soft delete for now (IsDeleted column exists but is unused); delete removes the account and its transactions permanently
 - Currency – Guid Id, Name, Code
-- Transaction – single entity with Type enum: Income, Outcome, Transfer (no subclasses)
-  - Amount is signed
-  - Income/Outcome are always in the account's currency
+- Transaction – single entity with Type enum: Income, Outcome, Transfer, Adjustment (no subclasses)
+  - Amount is signed (DB check constraints: Income > 0, Outcome < 0, never 0)
+  - Income/Outcome are always in the account's currency and have a category
   - Transfer = two Transaction rows (one per account) sharing a TransferId; exchange rate entered manually
+  - Adjustment = opening balance or manual correction: no category (check constraint), any sign, not editable (delete to undo), excluded from income/expense totals and statistics
   - Created/modified dates set automatically
 - Category – CategoryType limited to "Income" / "Outcome" (EF Core check constraint); references Icon table by FK (Restrict delete)
+  - Categories are currently global (no OwnerId) – see open issues
 - Icon – icon URLs, relative paths like /images/icons/Expenses/Books.png
 - Seed data (currencies, icons) via HasData
-- Services: ICategoryService / CategoryService; TransactionService planned
+- Services: AccountService, CategoryService, TransactionService
 
 ## UI conventions
-- Account create/edit/delete/details use modal popups with JS, not separate pages
-- Same approach preferred for transactions
+- Account create uses a modal popup with JS; account Details, Edit and Adjust balance are separate pages
+- Transactions and transfers use modal popups
+- Destructive actions ask for confirmation (window.confirm) before submitting
+- Errors: friendly Views/Shared/Error.cshtml via UseStatusCodePagesWithReExecute("/Home/Error/{0}") (404, 403, 4xx, 500)
 
 ## Environments & deployment
 - Connection strings in user secrets: DefaultConnection (local), MonsterASPNet (hosted)
 - Hosting: MonsterASP.NET free plan, hosted MSSQL
-- Workflow: feature branch -> PR -> merge to master -> GitHub Actions auto-deploys via Web Deploy
+- Workflow: feature branch -> PR -> merge to master -> GitHub Actions auto-deploys via Web Deploy and runs `dotnet ef database update` on the hosted DB
+- Take a hosted DB backup before merging a migration that changes data
 - master is protected by a GitHub ruleset; deploy secrets are in GitHub Actions secrets
 - RequireConfirmedEmail is off (no email confirmation for now)
 - Dev DB is also reachable from a second PC over LAN / Tailscale
+- While the app runs in Visual Studio, bin/Debug is locked: build and run dotnet ef with `--configuration Release`
 
 ## Status / next up
-- Done: accounts CRUD, categories with types, deployment + CI/CD
-- Next: transaction create/edit/delete; transaction views (daily/weekly/monthly/yearly, filter by type)
+- Done: accounts CRUD, categories with types, transactions (create/edit/delete, daily/weekly/monthly/yearly views), transfers, deployment + CI/CD, "Remember me" (30-day sliding cookie), privacy page, account security review (ownership checks, validation, friendly error pages, balance adjustments)
+- Next:
+  - Categories per user: add OwnerId so users can't see, edit or delete each other's categories (security issue)
+  - Account delete vs archive: decide between Archive + Delete permanently, Archive only, or blocking delete while transfers exist (deleting an account today leaves the other side of its transfers behind)
+  - Security headers (X-Content-Type-Options, frame-ancestors/X-Frame-Options, Referrer-Policy, CSP) and error logging (ILogger)
 - Later: statistics pages (spending/income by account and category, with charts)
-- Open issues: "Remember me" doesn't persist login after restart; need a GDPR/cookie consent message; security review (CORS etc.)
+- Open issues:
+  - Cookie consent: only essential cookies are used (auth, antiforgery), so a banner is probably not required – confirm
+  - CORS is not needed (same-origin MVC app); don't add a CORS policy unless a cross-origin client appears
