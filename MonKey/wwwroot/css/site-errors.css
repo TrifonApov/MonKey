@@ -1,0 +1,95 @@
+.error-page {
+  display: flex;
+  justify-content: center;
+  padding-block: clamp(32px, 8vh, 88px);
+}
+
+.error-card {
+  width: 100%;
+  max-width: 520px;
+  padding: clamp(28px, 5vw, 48px);
+  border: 1px solid var(--line);
+  border-radius: 17px;
+  background: var(--surface);
+  box-shadow: var(--shadow-card);
+  text-align: center;
+}
+
+.error-logo {
+  width: 64px;
+  height: auto;
+  margin-bottom: 8px;
+}
+
+.error-code {
+  margin: 0;
+  color: var(--orange);
+  font-size: clamp(56px, 12vw, 84px);
+  font-weight: 800;
+  letter-spacing: -3px;
+  line-height: 1;
+}
+
+.error-card h1 {
+  margin: 14px 0 0;
+  color: var(--ink);
+  font-size: 22px;
+  font-weight: 700;
+  letter-spacing: -0.6px;
+}
+
+.error-message {
+  max-width: 400px;
+  margin: 10px auto 24px;
+  color: var(--muted-dark);
+  font-size: 14px;
+  line-height: 1.7;
+}
+
+.error-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+}
+
+.error-button {
+  padding: 11px 17px;
+  border: 1px solid var(--line);
+  border-radius: 11px;
+  color: var(--ink);
+  background: var(--surface);
+  font-size: 13px;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.error-button:hover,
+.error-button:focus-visible {
+  border-color: var(--orange);
+  color: var(--orange-deep);
+}
+
+.error-button-primary {
+  border-color: var(--orange);
+  color: #fff;
+  background: var(--orange);
+  box-shadow: 0 5px 13px rgba(222, 107, 42, 0.17);
+}
+
+.error-button-primary:hover,
+.error-button-primary:focus-visible {
+  color: #fff;
+  background: var(--orange-deep);
+}
+
+.error-reference {
+  margin: 24px 0 0;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.error-reference code {
+  color: var(--muted-dark);
+  word-break: break-all;
+}
