@@ -23,5 +23,11 @@
         Task<bool> CurrencyExistsAsync(Guid currencyId);
 
         Task DeleteUserAccountAsync(Guid userId, Guid accountId);
+
+        /// <summary>
+        /// Sets the balance to <paramref name="actualBalance"/> by recording an Adjustment transaction.
+        /// Returns the difference applied; 0 means it already matched and nothing was saved.
+        /// </summary>
+        Task<decimal> AdjustBalanceAsync(Guid userId, Guid accountId, decimal actualBalance, string? note);
     }
 }

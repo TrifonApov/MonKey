@@ -9,6 +9,12 @@
             public const string AccountNameTakenMessage = "You already have an account with this name.";
             public const string SelectCurrencyMessage = "Select a currency.";
             public const string CurrencyNotAvailableMessage = "Select an available currency.";
+            public const string AdjustBalanceFailureMessage = "An error occurred while adjusting the balance. Please try again in a few minutes.";
+            public const string BalanceAlreadyMatchesMessage = "The balance is already {0}. Nothing to adjust.";
+
+            // Stored as the description of Adjustment transactions
+            public const string OpeningBalanceDescription = "Opening balance";
+            public const string BalanceAdjustmentDescription = "Balance adjustment";
         }
 
         public static class Category

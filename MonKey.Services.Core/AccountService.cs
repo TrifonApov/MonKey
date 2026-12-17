@@ -8,6 +8,7 @@
     using Microsoft.EntityFrameworkCore;
     using Models.Account;
     using Models.Currency;
+    using static GCommon.OutputMessages.Account;
 
     public class AccountService : IAccountService
     {
@@ -53,6 +54,22 @@
         public async Task CreateAccountAsync(CreateAccountDto accountDto)
         {
             Account account = mapper.Map<Account>(accountDto);
+
+            // Balance = SUM(transactions): the starting amount is recorded as a
+            // transaction, so it shows in the history and can be corrected later.
+            if (account.Balance != 0)
+            {
+                DateTime now = DateTime.Now;
+                account.Transactions.Add(new Transaction
+                {
+                    Id = Guid.NewGuid(),
+                    TransactionType = TransactionType.Adjustment,
+                    Amount = account.Balance,
+                    Description = OpeningBalanceDescription,
+                    DateCreated = now,
+                    DateModified = now
+                });
+            }
 
             bool result;
             try
@@ -121,6 +138,35 @@
             {
                 throw new EntityNotFoundException();
             }
+        }
+
+        public async Task<decimal> AdjustBalanceAsync(Guid userId, Guid accountId, decimal actualBalance, string? note)
+        {
+            string description = string.IsNullOrWhiteSpace(note)
+                ? BalanceAdjustmentDescription
+                : note.Trim();
+
+            // Money columns are decimal(14,2); round here so the balance and the
+            // adjustment amount are rounded the same way.
+            actualBalance = Math.Round(actualBalance, 2, MidpointRounding.AwayFromZero);
+
+            decimal? difference;
+            try
+            {
+                difference = await accountRepository
+                    .AdjustBalanceAsync(userId, accountId, actualBalance, description);
+            }
+            catch (DbUpdateException ex)
+            {
+                throw new EntityPersistFailureException(ex.Message, ex);
+            }
+
+            if (difference == null)
+            {
+                throw new EntityNotFoundException();
+            }
+
+            return difference.Value;
         }
 
         public async Task<IEnumerable<CurrencyDto>> GetAllCurrenciesAsync()

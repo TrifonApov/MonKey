@@ -1,0 +1,55 @@
+@model AccountAdjustBalanceViewModel
+@using System.Globalization
+@{
+    ViewData["Title"] = "Adjust balance";
+}
+
+<div class="container dashboard-page account-page">
+    <section class="welcome-row" aria-labelledby="adjust-balance-title">
+        <div>
+            <p class="eyebrow"><span class="eyebrow-mark" aria-hidden="true"></span> ACCOUNT BALANCE</p>
+            <h1 id="adjust-balance-title">Adjust balance</h1>
+            <p class="welcome-copy">Make @Model.Name match the real amount, for example your bank statement or the cash in your wallet.</p>
+        </div>
+        <a class="btn btn-outline-secondary" asp-controller="Account" asp-action="Details" asp-route-accountId="@Model.Id">Cancel</a>
+    </section>
+
+    <section class="account-card" aria-label="Adjust the balance of @Model.Name">
+        <form asp-controller="Account" asp-action="AdjustBalance" asp-route-accountId="@Model.Id" method="post"
+              data-adjust-balance data-current-balance="@Model.Balance.ToString(CultureInfo.InvariantCulture)" data-currency-code="@Model.CurrencyCode">
+            <div asp-validation-summary="ModelOnly" class="text-danger mb-3" role="alert"></div>
+
+            <div class="row g-3">
+                <div class="col-sm-6">
+                    <label class="form-label" for="account-current-balance">Current balance in Mon(K)ey</label>
+                    <input id="account-current-balance" class="form-control" value="@Model.Balance.ToString("N2") @Model.CurrencyCode" readonly disabled />
+                </div>
+                <div class="col-sm-6">
+                    <label asp-for="ActualBalance" class="form-label"></label>
+                    <input asp-for="ActualBalance" class="form-control" type="number" step="0.01"
+                           value="@Model.ActualBalance.ToString("0.00", CultureInfo.InvariantCulture)" aria-describedby="adjust-balance-difference" />
+                    <span asp-validation-for="ActualBalance" class="text-danger"></span>
+                </div>
+            </div>
+
+            <p id="adjust-balance-difference" class="form-text mt-2 mb-3" aria-live="polite" data-adjust-difference>
+                An adjustment transaction will be recorded for the difference. Your income and expense totals are not affected.
+            </p>
+
+            <div class="mb-3">
+                <label asp-for="Note" class="form-label"></label>
+                <input asp-for="Note" class="form-control" placeholder="e.g. Matched to bank statement" autocomplete="off" />
+                <span asp-validation-for="Note" class="text-danger"></span>
+            </div>
+
+            <div class="account-card-actions">
+                <a class="btn btn-outline-secondary" asp-controller="Account" asp-action="Details" asp-route-accountId="@Model.Id">Cancel</a>
+                <button class="btn btn-primary" type="submit">Adjust balance</button>
+            </div>
+        </form>
+    </section>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

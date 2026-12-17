@@ -34,6 +34,9 @@
                     "([TransactionType] <> 'Income' OR [Amount] > 0) " +
                     "AND ([TransactionType] <> 'Outcome' OR [Amount] < 0) " +
                     "AND [Amount] <> 0");
+
+                t.HasCheckConstraint("CK_Transaction_Adjustment",
+                    "[TransactionType] <> 'Adjustment' OR [CategoryId] IS NULL");
             });
         }
     }

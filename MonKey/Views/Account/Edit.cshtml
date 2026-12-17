@@ -37,7 +37,10 @@
                 <div class="col-sm-6">
                     <label class="form-label" for="account-balance">Balance</label>
                     <input id="account-balance" class="form-control" value="@Model.Balance.ToString("N2")" readonly disabled aria-describedby="account-balance-help" />
-                    <div id="account-balance-help" class="form-text">The balance changes through your transactions.</div>
+                    <div id="account-balance-help" class="form-text">
+                        The balance changes through your transactions.
+                        <a asp-controller="Account" asp-action="AdjustBalance" asp-route-accountId="@Model.Id">Adjust balance</a>
+                    </div>
                 </div>
             </div>
 

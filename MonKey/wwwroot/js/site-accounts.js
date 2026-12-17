@@ -132,6 +132,39 @@ document.addEventListener('submit', (event) => {
   }
 });
 
+// Adjust balance page: preview the adjustment that will be recorded.
+document.addEventListener('input', (event) => {
+  if (!(event.target instanceof HTMLInputElement)) {
+    return;
+  }
+
+  const form = event.target.closest('[data-adjust-balance]');
+  if (!form || event.target.name !== 'ActualBalance') {
+    return;
+  }
+
+  const preview = form.querySelector('[data-adjust-difference]');
+  const currentBalance = Number(form.dataset.currentBalance);
+  const actualBalance = Number(event.target.value);
+  const currencyCode = form.dataset.currencyCode || '';
+
+  if (event.target.value === '' || Number.isNaN(actualBalance) || Number.isNaN(currentBalance)) {
+    preview.textContent = 'An adjustment transaction will be recorded for the difference. Your income and expense totals are not affected.';
+    return;
+  }
+
+  // Work in cents to avoid floating-point noise such as 0.1 + 0.2.
+  const differenceInCents = Math.round(actualBalance * 100) - Math.round(currentBalance * 100);
+  if (differenceInCents === 0) {
+    preview.textContent = 'This matches the current balance. Nothing to adjust.';
+    return;
+  }
+
+  const sign = differenceInCents > 0 ? '+' : '−';
+  const amount = (Math.abs(differenceInCents) / 100).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  preview.textContent = `An adjustment of ${sign}${amount} ${currencyCode} will be recorded. Your income and expense totals are not affected.`;
+});
+
 function showAccountMessage(message) {
   const alert = document.createElement('div');
   alert.className = 'alert alert-danger account-create-alert';

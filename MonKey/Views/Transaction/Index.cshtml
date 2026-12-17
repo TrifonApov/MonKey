@@ -55,14 +55,19 @@
             @foreach (var transaction in Model.Transactions)
             {
                 var isTransfer = transaction.TransactionType == MonKey.Data.Models.TransactionType.Transfer;
+                var isAdjustment = transaction.TransactionType == MonKey.Data.Models.TransactionType.Adjustment;
                 var isOutcome = transaction.TransactionType == MonKey.Data.Models.TransactionType.Outcome
-                    || (isTransfer && transaction.Amount < 0);
+                    || ((isTransfer || isAdjustment) && transaction.Amount < 0);
                 <article class="transaction-list-row @(isTransfer ? "transfer" : string.Empty)">
                     <div class="transaction-list-primary">
                         <span class="transaction-list-icon @(isOutcome ? "outcome" : string.Empty)" aria-hidden="true">
                             @if (isTransfer)
                             {
                                 <span>⇄</span>
+                            }
+                            else if (isAdjustment)
+                            {
+                                <span>⚖</span>
                             }
                             else if (!string.IsNullOrWhiteSpace(transaction.CategoryIconUrl))
                             {
@@ -90,7 +95,7 @@
                     </div>
                     @if (!isTransfer)
                     {
-                        <span class="transaction-list-meta">@transaction.CategoryName</span>
+                        <span class="transaction-list-meta">@(isAdjustment ? "Balance adjustment" : transaction.CategoryName)</span>
                         <span class="transaction-list-meta">@transaction.AccountName</span>
                     }
                     <span class="transaction-list-amount @(transaction.TransactionType == MonKey.Data.Models.TransactionType.Outcome ? "outcome" : string.Empty)">@(isOutcome ? "−" : "+")@Math.Abs(transaction.Amount).ToString("N2") @transaction.CurrencyCode</span>
@@ -110,7 +115,10 @@
                         }
                         else
                         {
-                            <a class="transaction-action-button" asp-controller="Transaction" asp-action="Edit" asp-route-transactionId="@transaction.Id" data-edit-transaction aria-label="Edit transaction">Edit</a>
+                            @if (!isAdjustment)
+                            {
+                                <a class="transaction-action-button" asp-controller="Transaction" asp-action="Edit" asp-route-transactionId="@transaction.Id" data-edit-transaction aria-label="Edit transaction">Edit</a>
+                            }
                             <form asp-controller="Transaction" asp-action="Delete" asp-route-transactionId="@transaction.Id" method="post" data-delete-transaction>
                                 @Html.AntiForgeryToken()
                                 <input type="hidden" name="period" value="@Model.Period" />
