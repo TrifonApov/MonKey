@@ -1,9 +1,8 @@
 ﻿@model AccountDetailsViewModel
-@using MonKey.Controllers
 
 @{
     ViewData["Title"] = Model.Name;
-    var accountError = TempData[AccountController.AccountErrorTempDataKey] as string;
+    var accountError = TempData[Account.AccountErrorTempDataKey] as string;
 }
 
 <div class="container dashboard-page account-page">

@@ -4,6 +4,7 @@
     {
         public static class Account
         {
+            public const string AccountErrorTempDataKey = "AccountError";
             public const string CreateAccountFailureMessage = "An error occurred while creating the account. Please try again in a few minutes.";
             public const string UpdateAccountFailureMessage = "An error occurred while updating the account. Please try again in a few minutes.";
             public const string AccountNameTakenMessage = "You already have an account with this name.";
