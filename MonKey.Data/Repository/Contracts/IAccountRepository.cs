@@ -8,11 +8,11 @@
 
         Task<IEnumerable<Currency>> GetAllCurrenciesOrderByNameAsync();
 
-        Task<Account?> GetAccountDetailsById(Guid accountId);
+        Task<Account?> GetUserAccountByIdAsync(Guid userId, Guid accountId);
 
         Task<bool> UpdateAccountAsync(Account account);
 
-        Task<bool> DeleteAccountAsync(Guid accountId);
+        Task<bool> DeleteUserAccountAsync(Guid userId, Guid accountId);
 
         Task<bool> AccountExistsAsync(Guid userId, Guid accountId);
 

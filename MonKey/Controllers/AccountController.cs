@@ -132,13 +132,8 @@
                 return BadRequest();
             }
 
-            if (!await accountService.AccountExistsAsync(GetUserGuid(), accountId))
-            {
-                return NotFound();
-            }
-
             AccountDto? accountDto = await accountService
-                .GetAccountDetailsById(accountId);
+                .GetUserAccountByIdAsync(GetUserGuid(), accountId);
 
             if (accountDto == null)
             {
@@ -158,13 +153,9 @@
             {
                 return BadRequest();
             }
-            
-            if (!await accountService.AccountExistsAsync(GetUserGuid(), accountId))
-            {
-                return NotFound();
-            }
 
-            AccountDto? accountDto = await accountService.GetAccountDetailsById(accountId);
+            AccountDto? accountDto = await accountService
+                .GetUserAccountByIdAsync(GetUserGuid(), accountId);
 
             if (accountDto == null)
             {
@@ -185,11 +176,6 @@
                 return BadRequest();
             }
 
-            if (!await accountService.AccountExistsAsync(GetUserGuid(), accountId))
-            {
-                return NotFound();
-            }
-
             if (!ModelState.IsValid)
             {
                 return View(model);
@@ -200,18 +186,15 @@
                 CreateAccountDto accountDto = mapper
                     .Map<CreateAccountDto>(model);
 
-                accountDto.OwnerId = (Guid)GetUserGuid()!;
-
-                await accountService.UpdateAccountAsync(accountId, accountDto);
+                await accountService.UpdateUserAccountAsync(GetUserGuid(), accountId, accountDto);
+            }
+            catch (EntityNotFoundException)
+            {
+                return NotFound();
             }
             catch (EntityPersistFailureException)
             {
                 ModelState.AddModelError(string.Empty, UpdateAccountFailureMessage);
-                return View(model);
-            }
-            catch (EntityNotFoundException enfe)
-            {
-                ModelState.AddModelError(string.Empty, enfe.Message);
                 return View(model);
             }
 
@@ -226,25 +209,13 @@
                 return BadRequest();
             }
 
-            if (!await accountService.AccountExistsAsync(GetUserGuid(), accountId))
-            {
-                return NotFound();
-            }
-
             try
             {
-                await accountService.DeleteAccountAsync(accountId);
+                await accountService.DeleteUserAccountAsync(GetUserGuid(), accountId);
             }
-
-            catch (EntityPersistFailureException)
+            catch (EntityNotFoundException)
             {
-                ModelState.AddModelError(string.Empty, UpdateAccountFailureMessage);
-                return View(nameof(Index));
-            }
-            catch (EntityNotFoundException enfe)
-            {
-                ModelState.AddModelError(string.Empty, enfe.Message);
-                return View(nameof(Index));
+                return NotFound();
             }
 
             return RedirectToAction(nameof(Index));

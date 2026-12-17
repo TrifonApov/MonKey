@@ -31,12 +31,12 @@
                 .ToArrayAsync();
         }
 
-        public async Task<Account?> GetAccountDetailsById(Guid accountId)
+        public async Task<Account?> GetUserAccountByIdAsync(Guid userId, Guid accountId)
         {
             return await DbContext.Accounts
                 .AsNoTracking()
                 .Include(a => a.Currency)
-                .FirstOrDefaultAsync(a => a.Id == accountId);
+                .FirstOrDefaultAsync(a => a.Id == accountId && a.OwnerId == userId);
         }
 
         public async Task<bool> UpdateAccountAsync(Account account)
@@ -58,11 +58,11 @@
             return updateResult;
         }
             
-        public async Task<bool> DeleteAccountAsync(Guid accountId)
+        public async Task<bool> DeleteUserAccountAsync(Guid userId, Guid accountId)
         {
             Account? account = await DbContext.Accounts
                 .Include(account => account.Transactions)
-                .FirstOrDefaultAsync(account => account.Id == accountId);
+                .FirstOrDefaultAsync(account => account.Id == accountId && account.OwnerId == userId);
 
             if (account == null)
             {

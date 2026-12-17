@@ -33,10 +33,10 @@
             return allAccountDtos;
         }
 
-        public async Task<AccountDto?> GetAccountDetailsById(Guid accountId)
+        public async Task<AccountDto?> GetUserAccountByIdAsync(Guid userId, Guid accountId)
         {
             Account? userAccount = await accountRepository
-                .GetAccountDetailsById(accountId);
+                .GetUserAccountByIdAsync(userId, accountId);
 
             if (userAccount == null)
             {
@@ -69,29 +69,23 @@
             return accountExistsAsync;
         }
 
-        public async Task DeleteAccountAsync(Guid accountId)
+        public async Task DeleteUserAccountAsync(Guid userId, Guid accountId)
         {
-            Account? account = await accountRepository
-                .GetAccountDetailsById(accountId);
+            // The repository looks the account up by owner, so "false" means
+            // there is no such account for this user. A failed save throws.
+            bool deleted = await accountRepository
+                .DeleteUserAccountAsync(userId, accountId);
 
-            if (account == null)
+            if (!deleted)
             {
                 throw new EntityNotFoundException();
             }
-
-            bool result = await accountRepository
-                .DeleteAccountAsync(accountId);
-
-            if (!result)
-            {
-                throw new EntityPersistFailureException();
-            }
         }
 
-        public async Task UpdateAccountAsync(Guid accountId, CreateAccountDto accountDto)
+        public async Task UpdateUserAccountAsync(Guid userId, Guid accountId, CreateAccountDto accountDto)
         {
             Account? account = await accountRepository
-                .GetAccountDetailsById(accountId);
+                .GetUserAccountByIdAsync(userId, accountId);
 
             if (account == null)
             {

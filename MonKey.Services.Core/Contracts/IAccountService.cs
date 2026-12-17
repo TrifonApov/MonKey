@@ -10,14 +10,14 @@
 
         Task<IEnumerable<CurrencyDto>> GetAllCurrenciesAsync();
 
-        Task<AccountDto?> GetAccountDetailsById(Guid accountId);
+        Task<AccountDto?> GetUserAccountByIdAsync(Guid userId, Guid accountId);
 
         Task CreateAccountAsync(CreateAccountDto accountDto);
 
-        Task UpdateAccountAsync(Guid accountId, CreateAccountDto accountDto);
+        Task UpdateUserAccountAsync(Guid userId, Guid accountId, CreateAccountDto accountDto);
 
         Task<bool> AccountExistsAsync(Guid userId, Guid accountId);
 
-        Task DeleteAccountAsync(Guid accountId);
+        Task DeleteUserAccountAsync(Guid userId, Guid accountId);
     }
 }
