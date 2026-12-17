@@ -13,9 +13,9 @@
 
     public class AccountController : BaseController
     {
-        public const string AccountErrorTempDataKey = "AccountError";
+        
 
-        private const int RecentActivityCount = 5;
+        private const int RecentActivityCount = 3;
 
         private readonly IAccountService accountService;
         private readonly ITransactionService transactionService;
