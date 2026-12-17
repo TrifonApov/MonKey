@@ -23,6 +23,47 @@
             return await userAccounts.ToArrayAsync();
         }
 
+        public async Task<IEnumerable<Account>> GetArchivedUserAccountsOrderByNameAsync(Guid userId)
+        {
+            return await DbContext.Accounts
+                .Where(a => a.OwnerId == userId && a.IsDeleted)
+                .Include(a => a.Currency)
+                .AsNoTracking()
+                .OrderBy(a => a.Name)
+                .ToArrayAsync();
+        }
+
+        public async Task<bool> SetArchivedAsync(Guid userId, Guid accountId, bool archived)
+        {
+            Account? account = await DbContext.Accounts
+                .FirstOrDefaultAsync(a => a.Id == accountId && a.OwnerId == userId);
+
+            if (account == null)
+            {
+                return false;
+            }
+
+            // IsDeleted is the "archived" flag (kept under its original column name).
+            account.IsDeleted = archived;
+            await SaveChangesAsync();
+
+            return true;
+        }
+
+        public async Task<int> CountTransfersAsync(Guid userId, Guid accountId)
+        {
+            return await DbContext.Transactions
+                .CountAsync(t => t.AccountId == accountId
+                                 && t.Account.OwnerId == userId
+                                 && t.TransferId != null);
+        }
+
+        public async Task<int> CountTransactionsAsync(Guid userId, Guid accountId)
+        {
+            return await DbContext.Transactions
+                .CountAsync(t => t.AccountId == accountId && t.Account.OwnerId == userId);
+        }
+
         public async Task<IEnumerable<Currency>> GetAllCurrenciesOrderByNameAsync()
         {
             return await DbContext.Currencies
@@ -41,8 +82,9 @@
 
         public async Task<bool> UpdateAccountDetailsAsync(Guid userId, Guid accountId, string name, string? description)
         {
+            // Archived accounts are read-only until restored.
             Account? account = await DbContext.Accounts
-                .FirstOrDefaultAsync(a => a.Id == accountId && a.OwnerId == userId);
+                .FirstOrDefaultAsync(a => a.Id == accountId && a.OwnerId == userId && !a.IsDeleted);
 
             if (account == null)
             {
@@ -82,14 +124,16 @@
             return await DbContext.Accounts.AnyAsync(a => a.Id == accountId && a.OwnerId == userId);
         }
 
-        public async Task<bool> AccountNameExistsAsync(Guid userId, string name, Guid? excludedAccountId = null)
+        public async Task<bool> AccountNameExistsAsync(Guid userId, string name, Guid? excludedAccountId = null, bool? archived = null)
         {
             // SQL Server's default collation compares case-insensitively, the same
             // way the unique (OwnerId, Name) index does, so "cash" matches "Cash".
+            // The index covers archived accounts too, so they are included by default.
             return await DbContext.Accounts
                 .AnyAsync(a => a.OwnerId == userId
                                && a.Name == name
-                               && (excludedAccountId == null || a.Id != excludedAccountId));
+                               && (excludedAccountId == null || a.Id != excludedAccountId)
+                               && (archived == null || a.IsDeleted == archived));
         }
 
         public async Task<bool> CurrencyExistsAsync(Guid currencyId)
@@ -100,7 +144,7 @@
         public async Task<decimal?> AdjustBalanceAsync(Guid userId, Guid accountId, decimal actualBalance, string description)
         {
             Account? account = await DbContext.Accounts
-                .FirstOrDefaultAsync(a => a.Id == accountId && a.OwnerId == userId);
+                .FirstOrDefaultAsync(a => a.Id == accountId && a.OwnerId == userId && !a.IsDeleted);
 
             if (account == null)
             {

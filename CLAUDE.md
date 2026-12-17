@@ -23,7 +23,10 @@ Repo: github.com/TrifonApov/MonKey
   - Balance is stored on the account and updated by transactions (not calculated); invariant: Balance = SUM(its transactions' Amount)
   - Balance is never edited directly: the opening balance is an Adjustment transaction ("Opening balance"); corrections go through Account/AdjustBalance
   - Edit changes only Name and Description; currency and owner never change
-  - Each account has a single currency; no soft delete for now (IsDeleted column exists but is unused); delete removes the account and its transactions permanently
+  - Each account has a single currency
+  - Archive (the IsDeleted column = "archived"): hidden from account lists, pickers and totals; read-only (no edit, adjust, or changes to its transactions/transfers); history stays; can be restored
+  - Delete permanently removes the account and its own transactions, but is blocked while the account has transfers (deleting a leg would change the other account) – archive instead
+  - Names are unique per user including archived accounts; the name-taken error tells the user to restore the archived one
 - Currency – Guid Id, Name, Code
 - Transaction – single entity with Type enum: Income, Outcome, Transfer, Adjustment (no subclasses)
   - Amount is signed (DB check constraints: Income > 0, Outcome < 0, never 0)
@@ -40,7 +43,7 @@ Repo: github.com/TrifonApov/MonKey
 ## UI conventions
 - Account create uses a modal popup with JS; account Details, Edit and Adjust balance are separate pages
 - Transactions and transfers use modal popups
-- Destructive actions ask for confirmation (window.confirm) before submitting
+- Destructive actions ask for confirmation before submitting. Account archive / delete permanently use showConfirmModal / confirmThenSubmit (site.js): a Bootstrap dialog whose confirm button is enabled only after an "I understand…" checkbox is ticked. Transaction/transfer/category deletes still use window.confirm
 - Errors: friendly Views/Shared/Error.cshtml via UseStatusCodePagesWithReExecute("/Home/Error/{0}") (404, 403, 4xx, 500)
 
 ## Environments & deployment
@@ -54,10 +57,9 @@ Repo: github.com/TrifonApov/MonKey
 - While the app runs in Visual Studio, bin/Debug is locked: build and run dotnet ef with `--configuration Release`
 
 ## Status / next up
-- Done: accounts CRUD, categories with types, transactions (create/edit/delete, daily/weekly/monthly/yearly views), transfers, deployment + CI/CD, "Remember me" (30-day sliding cookie), privacy page, account security review (ownership checks, validation, friendly error pages, balance adjustments)
+- Done: accounts CRUD, categories with types, transactions (create/edit/delete, daily/weekly/monthly/yearly views), transfers, deployment + CI/CD, "Remember me" (30-day sliding cookie), privacy page, account security review (ownership checks, validation, friendly error pages, balance adjustments, archive vs delete permanently)
 - Next:
   - Categories per user: add OwnerId so users can't see, edit or delete each other's categories (security issue)
-  - Account delete vs archive: decide between Archive + Delete permanently, Archive only, or blocking delete while transfers exist (deleting an account today leaves the other side of its transfers behind)
   - Security headers (X-Content-Type-Options, frame-ancestors/X-Frame-Options, Referrer-Policy, CSP) and error logging (ILogger)
 - Later: statistics pages (spending/income by account and category, with charts)
 - Open issues:

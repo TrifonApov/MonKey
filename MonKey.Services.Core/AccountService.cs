@@ -35,6 +35,34 @@
             return allAccountDtos;
         }
 
+        public async Task<IEnumerable<AccountDto>> GetArchivedUserAccountsAsync(Guid userId)
+        {
+            IEnumerable<Account> archivedAccounts = await accountRepository
+                .GetArchivedUserAccountsOrderByNameAsync(userId);
+
+            return mapper.Map<IEnumerable<AccountDto>>(archivedAccounts).ToArray();
+        }
+
+        public async Task<int> GetTransferCountAsync(Guid userId, Guid accountId)
+        {
+            return await accountRepository.CountTransfersAsync(userId, accountId);
+        }
+
+        public async Task<int> GetTransactionCountAsync(Guid userId, Guid accountId)
+        {
+            return await accountRepository.CountTransactionsAsync(userId, accountId);
+        }
+
+        public async Task ArchiveUserAccountAsync(Guid userId, Guid accountId)
+        {
+            await SetArchivedAsync(userId, accountId, archived: true);
+        }
+
+        public async Task RestoreUserAccountAsync(Guid userId, Guid accountId)
+        {
+            await SetArchivedAsync(userId, accountId, archived: false);
+        }
+
         public async Task<AccountDto?> GetUserAccountByIdAsync(Guid userId, Guid accountId)
         {
             Account? userAccount = await accountRepository
@@ -102,6 +130,12 @@
                 .AccountNameExistsAsync(userId, name, excludedAccountId);
         }
 
+        public async Task<bool> IsAccountNameTakenByArchivedAsync(Guid userId, string name, Guid? excludedAccountId = null)
+        {
+            return await accountRepository
+                .AccountNameExistsAsync(userId, name, excludedAccountId, archived: true);
+        }
+
         public async Task<bool> CurrencyExistsAsync(Guid currencyId)
         {
             return await accountRepository
@@ -110,12 +144,42 @@
 
         public async Task DeleteUserAccountAsync(Guid userId, Guid accountId)
         {
+            // Deleting a transfer leg would leave the other account's side behind
+            // (or require changing that account), so permanent delete is only for
+            // accounts without transfers. Archive is the alternative.
+            int transferCount = await accountRepository
+                .CountTransfersAsync(userId, accountId);
+
+            if (transferCount > 0)
+            {
+                throw new AccountHasTransfersException(transferCount);
+            }
+
             // The repository looks the account up by owner, so "false" means
             // there is no such account for this user. A failed save throws.
             bool deleted = await accountRepository
                 .DeleteUserAccountAsync(userId, accountId);
 
             if (!deleted)
+            {
+                throw new EntityNotFoundException();
+            }
+        }
+
+        private async Task SetArchivedAsync(Guid userId, Guid accountId, bool archived)
+        {
+            bool found;
+            try
+            {
+                found = await accountRepository
+                    .SetArchivedAsync(userId, accountId, archived);
+            }
+            catch (DbUpdateException ex)
+            {
+                throw new EntityPersistFailureException(ex.Message, ex);
+            }
+
+            if (!found)
             {
                 throw new EntityNotFoundException();
             }

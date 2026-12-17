@@ -118,18 +118,50 @@ document.addEventListener('submit', (event) => {
   }
 
   const accountName = event.target.dataset.accountName || 'this account';
-  const confirmed = window.confirm(
-    `Delete "${accountName}"?\n\nAll transactions in this account will be permanently deleted. This cannot be undone.`);
+  const transactionCount = Number(event.target.dataset.transactionCount) || 0;
+  const transactionsText = transactionCount === 1 ? '1 transaction' : `${transactionCount} transactions`;
 
-  if (!confirmed) {
-    event.preventDefault();
+  confirmThenSubmit(event, {
+    title: `Delete "${accountName}" permanently?`,
+    paragraphs: [
+      transactionCount > 0
+        ? `The account and its ${transactionsText} will be deleted.`
+        : 'The account will be deleted.',
+      'If you only want to stop using it but keep its history, use Archive instead.'
+    ],
+    warning: 'This cannot be undone. Deleted data can\'t be recovered.',
+    checkboxLabel: transactionCount > 0
+      ? `I understand that "${accountName}" and its ${transactionsText} will be permanently deleted and cannot be recovered.`
+      : `I understand that "${accountName}" will be permanently deleted and cannot be recovered.`,
+    confirmText: 'Delete permanently',
+    danger: true
+  });
+});
+
+document.addEventListener('submit', (event) => {
+  if (!(event.target instanceof HTMLFormElement) || !event.target.matches('[data-archive-account]')) {
     return;
   }
 
-  const submitButton = event.target.querySelector('button[type="submit"]');
-  if (submitButton) {
-    submitButton.disabled = true;
-  }
+  const accountName = event.target.dataset.accountName || 'this account';
+  const remainingBalance = event.target.dataset.balance;
+
+  confirmThenSubmit(event, {
+    title: `Archive "${accountName}"?`,
+    paragraphs: [
+      'It will be hidden from your accounts and totals, and it can\'t be changed while archived. '
+        + 'Its transactions stay in your history, and you can restore it at any time.'
+    ],
+    warning: remainingBalance
+      ? `It still has ${remainingBalance}, which will no longer count in your totals. `
+        + 'To keep it, press Cancel and first move the money with "Transfer money", '
+        + 'or set the balance to 0 with "Adjust balance" if the money is no longer there.'
+      : null,
+    checkboxLabel: remainingBalance
+      ? `I understand that ${remainingBalance} will no longer count in my totals while "${accountName}" is archived.`
+      : `I understand that "${accountName}" will be hidden and read-only until I restore it.`,
+    confirmText: 'Archive account'
+  });
 });
 
 // Adjust balance page: preview the adjustment that will be recorded.

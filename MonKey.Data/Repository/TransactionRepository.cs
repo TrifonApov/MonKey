@@ -97,7 +97,8 @@ namespace MonKey.Data.Repository
             // Transfers have their own edit flow; adjustments are changed by adding a new
             // adjustment (or deleting this one), never by turning them into income/expense.
             if (existingTransaction == null
-                || existingTransaction.TransactionType is TransactionType.Transfer or TransactionType.Adjustment)
+                || existingTransaction.TransactionType is TransactionType.Transfer or TransactionType.Adjustment
+                || existingTransaction.Account.IsDeleted) // archived accounts are read-only
             {
                 return false;
             }
@@ -136,7 +137,8 @@ namespace MonKey.Data.Repository
                 .FirstOrDefaultAsync(current => current.Id == transactionId
                     && current.Account.OwnerId == userId);
 
-            if (transaction == null)
+            // Archived accounts are read-only: their balance and history must not change.
+            if (transaction == null || transaction.Account.IsDeleted)
             {
                 return false;
             }
@@ -195,7 +197,9 @@ namespace MonKey.Data.Repository
                 .Where(transaction => transaction.TransferId == transferId
                     && transaction.Account.OwnerId == userId)
                 .ToListAsync();
-            if (existingTransactions.Count != 2 || sourceTransaction.AccountId == destinationTransaction.AccountId)
+            if (existingTransactions.Count != 2
+                || sourceTransaction.AccountId == destinationTransaction.AccountId
+                || existingTransactions.Any(transaction => transaction.Account.IsDeleted)) // archived accounts are read-only
             {
                 return false;
             }
@@ -236,7 +240,8 @@ namespace MonKey.Data.Repository
                 .Where(transaction => transaction.TransferId == transferId
                     && transaction.Account.OwnerId == userId)
                 .ToListAsync();
-            if (transactions.Count == 0)
+            if (transactions.Count == 0
+                || transactions.Any(transaction => transaction.Account.IsDeleted)) // archived accounts are read-only
             {
                 return false;
             }
