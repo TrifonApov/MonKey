@@ -17,10 +17,10 @@ namespace MonKey.Services.Core
             this.mapper = mapper;
         }
 
-        public async Task<IEnumerable<TransactionDto>> GetUserTransactionsAsync(Guid userId, DateTime from, DateTime to)
+        public async Task<IEnumerable<TransactionDto>> GetUserTransactionsAsync(Guid userId, DateTime from, DateTime to, Guid? accountId = null)
         {
             IEnumerable<Transaction> transactions = await transactionRepository
-                .GetUserTransactionsAsync(userId, from, to);
+                .GetUserTransactionsAsync(userId, from, to, accountId);
 
             IEnumerable<TransactionDto> userTransactionsAsync = mapper
                 .Map<IEnumerable<TransactionDto>>(transactions);

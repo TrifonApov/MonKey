@@ -79,6 +79,11 @@
                                 </span>
                             </div>
                         }
+                        @if (account.RecentActivity.Any())
+                        {
+                            <a class="account-activity-all" asp-controller="Transaction" asp-action="Index"
+                               asp-route-period="@AllTimePeriod" asp-route-accountId="@account.Id">View all transactions →</a>
+                        }
                     </div>
                 </article>
             }

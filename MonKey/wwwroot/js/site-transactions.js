@@ -173,7 +173,7 @@ function showTransactionCreateModal(createUrl, options, transaction = null) {
         return;
       }
 
-      window.location.assign(result.redirectUrl);
+      window.location.assign(keepAccountFilter(result.redirectUrl));
     } catch {
       formError.textContent = isEdit
         ? 'Could not save the transaction changes. Please try again.'
@@ -306,7 +306,7 @@ document.addEventListener('submit', async (event) => {
     }
 
     const result = await response.json();
-    window.location.assign(result.redirectUrl);
+    window.location.assign(keepAccountFilter(result.redirectUrl));
   } catch (error) {
     showTransactionMessage(error instanceof Error ? error.message : 'Could not delete the transaction. Please try again.');
     submitButton.disabled = false;
@@ -361,3 +361,15 @@ function showTransactionMessage(message) {
   page.prepend(alert);
 }
 
+
+// Transactions page: apply the account filter as soon as an account is chosen.
+document.addEventListener('change', (event) => {
+  if (!(event.target instanceof HTMLSelectElement)) {
+    return;
+  }
+
+  const form = event.target.closest('[data-account-filter]');
+  if (form instanceof HTMLFormElement) {
+    form.requestSubmit();
+  }
+});

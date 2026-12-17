@@ -2,8 +2,9 @@
 
 @{
     ViewData["Title"] = "Transactions";
-    var periods = new[] { "Today", "This Week", "This Month", "This Year" };
     var previousLabel = Model.Period == "Today" ? "day" : Model.Period.Replace("This ", string.Empty).ToLowerInvariant();
+    // Every link and form on this page carries the account filter (null = not in the URL).
+    var accountId = Model.SelectedAccountId;
 }
 <div class="container dashboard-page transaction-page">
     <section class="welcome-row" aria-labelledby="transactions-title">
@@ -22,21 +23,46 @@
 
     <div class="transaction-layout">
         <main class="transaction-content">
+            <form class="transaction-account-filter" asp-controller="Transaction" asp-action="Index" method="get" data-account-filter>
+                <input type="hidden" name="period" value="@Model.Period" />
+                <input type="hidden" name="offset" value="@Model.Offset" />
+                <label for="transaction-account-filter">Account</label>
+                <select id="transaction-account-filter" name="accountId" class="form-select form-select-sm">
+                    <option value="">All accounts</option>
+                    @foreach (var account in Model.FilterAccounts)
+                    {
+                        <option value="@account.Id" selected="@(account.Id == accountId)">@account.Name</option>
+                    }
+                </select>
+                <noscript><button type="submit">Apply</button></noscript>
+                @if (accountId.HasValue)
+                {
+                    <a class="transaction-account-filter-clear" href="@Url.Action("Index", new { period = Model.Period, offset = Model.Offset })">Show all accounts</a>
+                }
+            </form>
+
             <nav class="transaction-tabs" aria-label="Transaction period">
-                @foreach (var period in periods)
+                @foreach (var period in TransactionPeriods)
                 {
                     <a class="transaction-tab @(Model.Period == period ? "active" : string.Empty)"
-                       href="@Url.Action("Index", new { period, offset = 0 })"
+                       href="@Url.Action("Index", new { period, offset = 0, accountId })"
                        aria-current="@(Model.Period == period ? "page" : null)">@period</a>
                 }
             </nav>
 
             <div class="transaction-period-bar" aria-label="Selected period: @Model.PeriodLabel">
-                <a class="transaction-period-arrow" href="@Url.Action("Index", new { period = Model.Period, offset = Model.Offset - 1 })" aria-label="Previous @previousLabel">‹</a>
+                @if (!Model.IsAllTime)
+                {
+                    <a class="transaction-period-arrow" href="@Url.Action("Index", new { period = Model.Period, offset = Model.Offset - 1, accountId })" aria-label="Previous @previousLabel">‹</a>
+                }
                 @if (Model.Period == "Today")
                 {
                     <form class="transaction-date-picker" asp-controller="Transaction" asp-action="Index" method="get">
                         <input type="hidden" name="period" value="Today" />
+                        @if (accountId.HasValue)
+                        {
+                            <input type="hidden" name="accountId" value="@accountId" />
+                        }
                         <label for="transaction-selected-date">Choose date</label>
                         <input id="transaction-selected-date" type="date" name="date" value="@DateTime.Today.AddDays(Model.Offset).ToString("yyyy-MM-dd")" />
                         <button type="submit">Go</button>
@@ -46,7 +72,10 @@
                 {
                     <strong>@Model.PeriodLabel</strong>
                 }
-                <a class="transaction-period-arrow" href="@Url.Action("Index", new { period = Model.Period, offset = Model.Offset + 1 })" aria-label="Next @previousLabel">›</a>
+                @if (!Model.IsAllTime)
+                {
+                    <a class="transaction-period-arrow" href="@Url.Action("Index", new { period = Model.Period, offset = Model.Offset + 1, accountId })" aria-label="Next @previousLabel">›</a>
+                }
             </div>
 
     @if (Model.Transactions.Any())
@@ -139,8 +168,16 @@
             else
             {
                 <section class="transaction-empty-state" aria-labelledby="empty-transactions-title">
-                    <h2 id="empty-transactions-title">No transactions for this period</h2>
-                    <p>Try another date range or add a new transaction to keep your money activity up to date.</p>
+                    @if (accountId.HasValue)
+                    {
+                        <h2 id="empty-transactions-title">No transactions for @Model.SelectedAccountName in this period</h2>
+                        <p>Try another date range, <a href="@Url.Action("Index", new { period = AllTimePeriod, accountId })">see all time</a>, or show all accounts.</p>
+                    }
+                    else
+                    {
+                        <h2 id="empty-transactions-title">No transactions for this period</h2>
+                        <p>Try another date range or add a new transaction to keep your money activity up to date.</p>
+                    }
                 </section>
             }
         </main>

@@ -4,7 +4,7 @@ namespace MonKey.Data.Repository.Contracts
 
     public interface ITransactionRepository
     {
-        Task<IEnumerable<Transaction>> GetUserTransactionsAsync(Guid userId, DateTime from, DateTime to);
+        Task<IEnumerable<Transaction>> GetUserTransactionsAsync(Guid userId, DateTime from, DateTime to, Guid? accountId = null);
 
         Task<Transaction?> GetUserTransactionAsync(Guid userId, Guid transactionId);
 

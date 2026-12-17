@@ -4,7 +4,11 @@ namespace MonKey.Services.Core.Contracts
 
     public interface ITransactionService
     {
-        Task<IEnumerable<TransactionDto>> GetUserTransactionsAsync(Guid userId, DateTime from, DateTime to);
+        /// <summary>
+        /// The user's transactions in [from, to). With <paramref name="accountId"/>, only that account's
+        /// transactions, plus the other leg of its transfers.
+        /// </summary>
+        Task<IEnumerable<TransactionDto>> GetUserTransactionsAsync(Guid userId, DateTime from, DateTime to, Guid? accountId = null);
 
         Task<TransactionDto?> GetUserTransactionAsync(Guid userId, Guid transactionId);
 

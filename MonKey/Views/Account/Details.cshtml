@@ -45,6 +45,9 @@
             </p>
         }
 
+        <a class="account-activity-all" asp-controller="Transaction" asp-action="Index"
+           asp-route-period="@AllTimePeriod" asp-route-accountId="@Model.Id">View transactions →</a>
+
         <div class="account-card-actions">
             @if (Model.IsArchived)
             {

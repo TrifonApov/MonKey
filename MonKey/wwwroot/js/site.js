@@ -2,6 +2,27 @@
 // for details on configuring this project to bundle and minify static web assets.
 
 /**
+ * Keeps the Transactions page's account filter after a save or delete: if the current
+ * page is filtered (?accountId=...) and the server redirects back to the Transactions
+ * list, the filter is added to that URL. Other redirects (e.g. to My Accounts) are unchanged.
+ */
+function keepAccountFilter(url) {
+  const accountId = new URLSearchParams(window.location.search).get('accountId');
+  if (!accountId || !url) {
+    return url;
+  }
+
+  const target = new URL(url, window.location.origin);
+  const isTransactionList = /^\/transaction(\/index)?\/?$/i.test(target.pathname);
+  if (!isTransactionList || target.searchParams.has('accountId')) {
+    return url;
+  }
+
+  target.searchParams.set('accountId', accountId);
+  return target.pathname + target.search;
+}
+
+/**
  * Confirmation dialog for destructive actions. The confirm button stays disabled
  * until the user ticks the checkbox, so they explicitly acknowledge what will happen.
  * Resolves to true if confirmed, false if cancelled or closed.

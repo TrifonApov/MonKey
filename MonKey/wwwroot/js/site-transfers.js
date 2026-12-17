@@ -134,7 +134,7 @@ function showTransferForm(actionUrl, data, transfer = null) {
         throw new Error('The server did not return a confirmation for the transfer.');
       }
 
-      window.location.assign(result.redirectUrl);
+      window.location.assign(keepAccountFilter(result.redirectUrl));
     } catch (error) {
       formError.textContent = error instanceof Error
         ? error.message
