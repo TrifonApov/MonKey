@@ -5,11 +5,14 @@
 
     public interface ICategoryService
     {
-        Task<IEnumerable<CategoryDto>> GetAllCategoriesAsync();
+        Task<IEnumerable<CategoryDto>> GetUserCategoriesAsync(Guid userId);
         Task<IEnumerable<CategoryIconDto>> GetAllIconsAsync();
-        Task<CategoryDto?> GetCategoryByIdAsync(Guid categoryId);
-        Task<CategoryDto> CreateCategoryAsync(CategoryDto categoryDto);
-        Task UpdateCategoryAsync(Guid categoryId, CategoryDto categoryDto);
-        Task DeleteCategoryAsync(Guid categoryId);
+        Task<CategoryDto?> GetUserCategoryByIdAsync(Guid userId, Guid categoryId);
+        Task<bool> IsCategoryNameTakenAsync(Guid userId, CategoryType categoryType, string name, Guid? excludedCategoryId = null);
+        Task<int> GetTransactionCountAsync(Guid userId, Guid categoryId);
+        Task<CategoryDto> CreateCategoryAsync(Guid userId, CategoryDto categoryDto);
+        Task CreateDefaultCategoriesAsync(Guid userId);
+        Task UpdateCategoryAsync(Guid userId, Guid categoryId, CategoryDto categoryDto);
+        Task DeleteCategoryAsync(Guid userId, Guid categoryId);
     }
 }

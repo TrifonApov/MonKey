@@ -54,19 +54,21 @@ namespace MonKey.Data.Repository
                 .ToArrayAsync();
         }
 
-        public async Task<IEnumerable<Category>> GetCategoriesAsync()
+        public async Task<IEnumerable<Category>> GetUserCategoriesAsync(Guid userId)
         {
             return await DbContext.Categories
+                .Where(category => category.OwnerId == userId)
                 .Include(category => category.Icon)
                 .AsNoTracking()
                 .OrderBy(category => category.Name)
                 .ToArrayAsync();
         }
 
-        public async Task<IDictionary<Guid, int>> GetCategoryTransactionCountsAsync()
+        public async Task<IDictionary<Guid, int>> GetCategoryTransactionCountsAsync(Guid userId)
         {
             return await DbContext.Transactions
-                .Where(transaction => transaction.CategoryId.HasValue)
+                .Where(transaction => transaction.CategoryId.HasValue
+                    && transaction.Category!.OwnerId == userId)
                 .GroupBy(transaction => transaction.CategoryId!.Value)
                 .Select(group => new { CategoryId = group.Key, Count = group.Count() })
                 .ToDictionaryAsync(group => group.CategoryId, group => group.Count);
@@ -79,9 +81,7 @@ namespace MonKey.Data.Repository
                     && account.OwnerId == userId
                     && !account.IsDeleted);
 
-            bool categoryExists = await DbContext
-                .Categories
-                .AnyAsync(category => category.Id == transaction.CategoryId);
+            bool categoryExists = await UserCategoryMatchesAsync(userId, transaction.CategoryId, transaction.TransactionType);
 
             if (account == null || !categoryExists)
             {
@@ -115,8 +115,7 @@ namespace MonKey.Data.Repository
                 : await DbContext.Accounts.FirstOrDefaultAsync(account => account.Id == transaction.AccountId
                     && account.OwnerId == userId
                     && !account.IsDeleted);
-            bool categoryExists = await DbContext.Categories
-                .AnyAsync(category => category.Id == transaction.CategoryId);
+            bool categoryExists = await UserCategoryMatchesAsync(userId, transaction.CategoryId, transaction.TransactionType);
 
             if (targetAccount == null || !categoryExists)
             {
@@ -260,6 +259,27 @@ namespace MonKey.Data.Repository
 
             DbContext.Transactions.RemoveRange(transactions);
             return await SaveChangesAsync() > 0;
+        }
+
+        // Income/expense transactions may only use the user's own category of the matching type.
+        private async Task<bool> UserCategoryMatchesAsync(Guid userId, Guid? categoryId, TransactionType transactionType)
+        {
+            CategoryType? expectedType = transactionType switch
+            {
+                TransactionType.Income => CategoryType.Income,
+                TransactionType.Outcome => CategoryType.Outcome,
+                _ => null
+            };
+
+            if (categoryId == null || expectedType == null)
+            {
+                return false;
+            }
+
+            return await DbContext.Categories
+                .AnyAsync(category => category.Id == categoryId
+                    && category.OwnerId == userId
+                    && category.CategoryType == expectedType);
         }
 
         private static void UpdateTransferLeg(Transaction existing, Transaction replacement, Account account)

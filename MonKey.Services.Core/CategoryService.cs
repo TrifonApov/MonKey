@@ -3,11 +3,11 @@
     using AutoMapper;
     using Contracts;
     using Data.Models;
-    using Data.Repository;
     using Data.Repository.Contracts;
-    using static GCommon.OutputMessages.Category;
     using GCommon.Exceptions;
+    using Microsoft.EntityFrameworkCore;
     using Models.Category;
+    using static GCommon.OutputMessages.Category;
 
     public class CategoryService : ICategoryService
     {
@@ -20,16 +20,12 @@
             this.mapper = mapper;
         }
 
-
-        public async Task<IEnumerable<CategoryDto>> GetAllCategoriesAsync()
+        public async Task<IEnumerable<CategoryDto>> GetUserCategoriesAsync(Guid userId)
         {
             IEnumerable<Category> categories = await categoryRepository
-                .GetAllCategoriesAsync();
+                .GetUserCategoriesAsync(userId);
 
-            IEnumerable<CategoryDto> categoryDtos = mapper
-                .Map<IEnumerable<CategoryDto>>(categories);
-
-            return categoryDtos;
+            return mapper.Map<IEnumerable<CategoryDto>>(categories);
         }
 
         public async Task<IEnumerable<CategoryIconDto>> GetAllIconsAsync()
@@ -37,24 +33,50 @@
             IEnumerable<Icon> icons = await categoryRepository
                 .GetAllIconsAsync();
 
-            IEnumerable<CategoryIconDto> categoryIconDtos = mapper
-                .Map<IEnumerable<CategoryIconDto>>(icons);
-            
-            return categoryIconDtos;
+            return mapper.Map<IEnumerable<CategoryIconDto>>(icons);
         }
 
-        public async Task<CategoryDto?> GetCategoryByIdAsync(Guid categoryId)
+        public async Task<CategoryDto?> GetUserCategoryByIdAsync(Guid userId, Guid categoryId)
         {
-            Category? category = await categoryRepository.GetCategoryByIdAsync(categoryId);
+            Category? category = await categoryRepository
+                .GetUserCategoryByIdAsync(userId, categoryId);
+
             return category == null ? null : mapper.Map<CategoryDto>(category);
         }
 
-        public async Task<CategoryDto> CreateCategoryAsync(CategoryDto categoryDto)
+        public Task<bool> IsCategoryNameTakenAsync(Guid userId, CategoryType categoryType, string name, Guid? excludedCategoryId = null)
         {
-            Category category = mapper
-                .Map<Category>(categoryDto);
+            return categoryRepository
+                .CategoryNameExistsAsync(userId, categoryType, name.Trim(), excludedCategoryId);
+        }
 
-            bool result = await categoryRepository.CreateCategoryAsync(category);
+        public Task<int> GetTransactionCountAsync(Guid userId, Guid categoryId)
+        {
+            return categoryRepository
+                .CountTransactionsAsync(userId, categoryId);
+        }
+
+        public async Task<CategoryDto> CreateCategoryAsync(Guid userId, CategoryDto categoryDto)
+        {
+            Category category = new()
+            {
+                Name = categoryDto.Name.Trim(),
+                CategoryType = categoryDto.CategoryType,
+                IconId = categoryDto.IconId,
+                OwnerId = userId
+            };
+
+            bool result;
+            try
+            {
+                result = await categoryRepository.CreateCategoryAsync(category);
+            }
+            catch (DbUpdateException ex)
+            {
+                // e.g. the unique (OwnerId, CategoryType, Name) index when two requests race past the name check
+                throw new EntityPersistFailureException(CreateCategoryFailureMessage, ex);
+            }
+
             if (!result)
             {
                 throw new EntityPersistFailureException(CreateCategoryFailureMessage);
@@ -63,27 +85,81 @@
             return mapper.Map<CategoryDto>(category);
         }
 
-        public async Task UpdateCategoryAsync(Guid categoryId, CategoryDto categoryDto)
+        public async Task CreateDefaultCategoriesAsync(Guid userId)
         {
-            Category category = mapper.Map<Category>(categoryDto);
-            category.Id = categoryId;
+            IEnumerable<Category> categories = DefaultCategories.All
+                .Select(category => new Category
+                {
+                    Name = category.Name,
+                    CategoryType = category.Type,
+                    IconId = category.IconId,
+                    OwnerId = userId
+                })
+                .ToArray();
 
-            bool result = await categoryRepository.UpdateCategoryAsync(category);
+            bool result;
+            try
+            {
+                result = await categoryRepository.CreateCategoriesAsync(categories);
+            }
+            catch (DbUpdateException ex)
+            {
+                throw new EntityPersistFailureException(CreateCategoryFailureMessage, ex);
+            }
+
             if (!result)
             {
-                throw new EntityPersistFailureException(UpdateCategoryFailureMessage);
+                throw new EntityPersistFailureException(CreateCategoryFailureMessage);
             }
         }
 
-        public async Task DeleteCategoryAsync(Guid categoryId)
+        public async Task UpdateCategoryAsync(Guid userId, Guid categoryId, CategoryDto categoryDto)
         {
-            Category? category = await categoryRepository.GetCategoryByIdAsync(categoryId);
-            if (category == null)
+            bool found;
+            try
+            {
+                found = await categoryRepository.UpdateUserCategoryAsync(
+                    userId,
+                    categoryId,
+                    categoryDto.Name.Trim(),
+                    categoryDto.CategoryType,
+                    categoryDto.IconId);
+            }
+            catch (DbUpdateException ex)
+            {
+                throw new EntityPersistFailureException(UpdateCategoryFailureMessage, ex);
+            }
+
+            if (!found)
+            {
+                throw new EntityNotFoundException(CategoryNotFoundMessage);
+            }
+        }
+
+        public async Task DeleteCategoryAsync(Guid userId, Guid categoryId)
+        {
+            if (await categoryRepository.GetUserCategoryByIdAsync(userId, categoryId) == null)
             {
                 throw new EntityNotFoundException(CategoryNotFoundMessage);
             }
 
-            bool result = await categoryRepository.DeleteCategoryAsync(category);
+            // Transactions reference categories with a Restrict FK: a used category can't be removed.
+            int transactionCount = await categoryRepository.CountTransactionsAsync(userId, categoryId);
+            if (transactionCount > 0)
+            {
+                throw new CategoryInUseException(transactionCount);
+            }
+
+            bool result;
+            try
+            {
+                result = await categoryRepository.DeleteUserCategoryAsync(userId, categoryId);
+            }
+            catch (DbUpdateException ex)
+            {
+                throw new EntityPersistFailureException(DeleteCategoryFailureMessage, ex);
+            }
+
             if (!result)
             {
                 throw new EntityPersistFailureException(DeleteCategoryFailureMessage);

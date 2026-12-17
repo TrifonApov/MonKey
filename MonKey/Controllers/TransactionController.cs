@@ -338,7 +338,7 @@ namespace MonKey.Controllers
             IEnumerable<TransactionAccountDto> accounts = await transactionService
                 .GetUserAccountsAsync(userId);
             IEnumerable<TransactionCategoryDto> categories = await transactionService
-                .GetCategoriesAsync();
+                .GetUserCategoriesAsync(userId);
 
             return Json(new { accounts, categories });
         }
@@ -410,7 +410,7 @@ namespace MonKey.Controllers
                 .GetUserAccountsAsync(userId);
 
             IEnumerable<TransactionCategoryDto> categories = await transactionService
-                .GetCategoriesAsync();
+                .GetUserCategoriesAsync(userId);
 
             return Json(new { accounts, categories, transaction });
         }

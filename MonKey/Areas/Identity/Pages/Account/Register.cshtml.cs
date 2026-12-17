@@ -4,18 +4,26 @@ namespace MonKey.Web.Areas.Identity.Pages.Account
     using Microsoft.AspNetCore.Identity;
     using Microsoft.AspNetCore.Mvc;
     using Microsoft.AspNetCore.Mvc.RazorPages;
+    using MonKey.GCommon.Exceptions;
+    using MonKey.Services.Core.Contracts;
 
     public class RegisterModel : PageModel
     {
         private readonly UserManager<Data.Models.ApplicationUser> userManager;
         private readonly SignInManager<Data.Models.ApplicationUser> signInManager;
+        private readonly ICategoryService categoryService;
+        private readonly ILogger<RegisterModel> logger;
 
         public RegisterModel(
             UserManager<Data.Models.ApplicationUser> userManager,
-            SignInManager<Data.Models.ApplicationUser> signInManager)
+            SignInManager<Data.Models.ApplicationUser> signInManager,
+            ICategoryService categoryService,
+            ILogger<RegisterModel> logger)
         {
             this.userManager = userManager;
             this.signInManager = signInManager;
+            this.categoryService = categoryService;
+            this.logger = logger;
         }
 
         [BindProperty]
@@ -57,6 +65,17 @@ namespace MonKey.Web.Areas.Identity.Pages.Account
             var result = await this.userManager.CreateAsync(user, this.Input.Password);
             if (result.Succeeded)
             {
+                // Give the new user their own copy of the starter categories. If this fails the
+                // registration still stands: they can create categories themselves.
+                try
+                {
+                    await this.categoryService.CreateDefaultCategoriesAsync(user.Id);
+                }
+                catch (EntityPersistFailureException ex)
+                {
+                    this.logger.LogError(ex, "Could not create the default categories for user {UserId}.", user.Id);
+                }
+
                 var signInOptions = this.signInManager.Options.SignIn;
                 if (signInOptions.RequireConfirmedAccount
                     || signInOptions.RequireConfirmedEmail

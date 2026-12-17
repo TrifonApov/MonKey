@@ -35,7 +35,9 @@ Repo: github.com/TrifonApov/MonKey
   - Adjustment = opening balance or manual correction: no category (check constraint), any sign, not editable (delete to undo), excluded from income/expense totals and statistics
   - Created/modified dates set automatically
 - Category – CategoryType limited to "Income" / "Outcome" (EF Core check constraint); references Icon table by FK (Restrict delete)
-  - Categories are currently global (no OwnerId) – see open issues
+  - Owned per user (OwnerId); name unique per user + type; transactions may only use the user's own category of the matching type
+  - New users get a copy of the default set (Services.Core/DefaultCategories) at registration; a failure is logged and doesn't block registration
+  - A used category can't be deleted (CategoryInUseException) and its type can't be changed
 - Icon – icon URLs, relative paths like /images/icons/Expenses/Books.png
 - Seed data (currencies, icons) via HasData
 - Services: AccountService, CategoryService, TransactionService
@@ -59,9 +61,8 @@ Repo: github.com/TrifonApov/MonKey
 - While the app runs in Visual Studio, bin/Debug is locked: build and run dotnet ef with `--configuration Release`
 
 ## Status / next up
-- Done: accounts CRUD, categories with types, transactions (create/edit/delete, daily/weekly/monthly/yearly views), transfers, deployment + CI/CD, "Remember me" (30-day sliding cookie), privacy page, account security review (ownership checks, validation, friendly error pages, balance adjustments, archive vs delete permanently)
+- Done: accounts CRUD, categories with types, transactions (create/edit/delete, daily/weekly/monthly/yearly views), transfers, deployment + CI/CD, "Remember me" (30-day sliding cookie), privacy page, account security review (ownership checks, validation, friendly error pages, balance adjustments, archive vs delete permanently), categories per user with a default set for new users
 - Next:
-  - Categories per user: add OwnerId so users can't see, edit or delete each other's categories (security issue)
   - Security headers (X-Content-Type-Options, frame-ancestors/X-Frame-Options, Referrer-Policy, CSP) and error logging (ILogger)
 - Later: statistics pages (spending/income by account and category, with charts)
 - Open issues:
