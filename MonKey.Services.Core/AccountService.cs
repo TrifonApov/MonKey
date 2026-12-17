@@ -104,34 +104,22 @@
             }
         }
 
-        public async Task UpdateUserAccountAsync(Guid userId, Guid accountId, CreateAccountDto accountDto)
+        public async Task UpdateUserAccountAsync(Guid userId, Guid accountId, UpdateAccountDto accountDto)
         {
-            Account? account = await accountRepository
-                .GetUserAccountByIdAsync(userId, accountId);
-
-            if (account == null)
-            {
-                throw new EntityNotFoundException();
-            }
-
-            account.Name = accountDto.Name;
-            account.Balance = accountDto.Balance;
-            account.Description = accountDto.Description;
-
-            bool result;
+            bool found;
             try
             {
-                result = await accountRepository
-                    .UpdateAccountAsync(account);
+                found = await accountRepository
+                    .UpdateAccountDetailsAsync(userId, accountId, accountDto.Name, accountDto.Description);
             }
             catch (DbUpdateException ex)
             {
                 throw new EntityPersistFailureException(ex.Message, ex);
             }
 
-            if (!result)
+            if (!found)
             {
-                throw new EntityPersistFailureException();
+                throw new EntityNotFoundException();
             }
         }
 

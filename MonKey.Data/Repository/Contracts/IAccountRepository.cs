@@ -10,7 +10,7 @@
 
         Task<Account?> GetUserAccountByIdAsync(Guid userId, Guid accountId);
 
-        Task<bool> UpdateAccountAsync(Account account);
+        Task<bool> UpdateAccountDetailsAsync(Guid userId, Guid accountId, string name, string? description);
 
         Task<bool> DeleteUserAccountAsync(Guid userId, Guid accountId);
 

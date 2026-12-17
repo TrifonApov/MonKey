@@ -161,14 +161,14 @@
                 return NotFound();
             }
 
-            AccountFormViewModel accountViewModel = mapper
-                .Map<AccountFormViewModel>(accountDto);
+            AccountEditViewModel accountViewModel = mapper
+                .Map<AccountEditViewModel>(accountDto);
 
             return View(accountViewModel);
         }
 
         [HttpPost]
-        public async Task<IActionResult> Edit(Guid accountId, AccountFormViewModel model)
+        public async Task<IActionResult> Edit(Guid accountId, AccountEditViewModel model)
         {
             if (accountId == Guid.Empty)
             {
@@ -183,29 +183,42 @@
                 ModelState.AddModelError(nameof(model.Name), AccountNameTakenMessage);
             }
 
-            if (!ModelState.IsValid)
+            if (ModelState.IsValid)
             {
-                return View(model);
+                try
+                {
+                    UpdateAccountDto accountDto = mapper
+                        .Map<UpdateAccountDto>(model);
+
+                    await accountService.UpdateUserAccountAsync(userId, accountId, accountDto);
+
+                    return RedirectToAction(nameof(Details), new { accountId });
+                }
+                catch (EntityNotFoundException)
+                {
+                    return NotFound();
+                }
+                catch (EntityPersistFailureException)
+                {
+                    ModelState.AddModelError(string.Empty, UpdateAccountFailureMessage);
+                }
             }
 
-            try
-            {
-                CreateAccountDto accountDto = mapper
-                    .Map<CreateAccountDto>(model);
+            // Showing the form again: keep what the user typed, but take the
+            // display-only fields from the database, never from the request.
+            AccountDto? currentAccount = await accountService
+                .GetUserAccountByIdAsync(userId, accountId);
 
-                await accountService.UpdateUserAccountAsync(userId, accountId, accountDto);
-            }
-            catch (EntityNotFoundException)
+            if (currentAccount == null)
             {
                 return NotFound();
             }
-            catch (EntityPersistFailureException)
-            {
-                ModelState.AddModelError(string.Empty, UpdateAccountFailureMessage);
-                return View(model);
-            }
 
-            return RedirectToAction(nameof(Details), new { accountId = accountId });
+            model.Id = currentAccount.Id;
+            model.Balance = currentAccount.Balance;
+            model.CurrencyCode = currentAccount.CurrencyCode;
+
+            return View(model);
         }
 
         [HttpPost]

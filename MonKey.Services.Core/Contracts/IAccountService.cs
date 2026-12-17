@@ -14,7 +14,7 @@
 
         Task CreateAccountAsync(CreateAccountDto accountDto);
 
-        Task UpdateUserAccountAsync(Guid userId, Guid accountId, CreateAccountDto accountDto);
+        Task UpdateUserAccountAsync(Guid userId, Guid accountId, UpdateAccountDto accountDto);
 
         Task<bool> AccountExistsAsync(Guid userId, Guid accountId);
 

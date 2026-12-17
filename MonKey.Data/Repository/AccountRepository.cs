@@ -39,23 +39,25 @@
                 .FirstOrDefaultAsync(a => a.Id == accountId && a.OwnerId == userId);
         }
 
-        public async Task<bool> UpdateAccountAsync(Account account)
+        public async Task<bool> UpdateAccountDetailsAsync(Guid userId, Guid accountId, string name, string? description)
         {
-            Account accountToUpdate = new()
+            Account? account = await DbContext.Accounts
+                .FirstOrDefaultAsync(a => a.Id == accountId && a.OwnerId == userId);
+
+            if (account == null)
             {
-                Id = account.Id,
-                Name = account.Name,
-                Balance = account.Balance,
-                Description = account.Description,
-                CurrencyId = account.CurrencyId,
-                OwnerId = account.OwnerId,
-                IsDeleted = account.IsDeleted
-            };
+                return false;
+            }
 
-            DbContext.Accounts.Update(accountToUpdate);
-            bool updateResult = await SaveChangesAsync() == 1;
+            // Tracked entity: EF writes only the columns that changed (Name, Description).
+            // Balance is never part of this UPDATE, so a transaction saved in the
+            // meantime can't be overwritten by an account edit.
+            account.Name = name;
+            account.Description = description;
 
-            return updateResult;
+            await SaveChangesAsync();
+
+            return true;
         }
             
         public async Task<bool> DeleteUserAccountAsync(Guid userId, Guid accountId)
