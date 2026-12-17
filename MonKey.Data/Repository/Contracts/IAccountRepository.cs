@@ -8,13 +8,17 @@
 
         Task<IEnumerable<Currency>> GetAllCurrenciesOrderByNameAsync();
 
-        Task<Account?> GetAccountDetailsById(Guid accountId);
+        Task<Account?> GetUserAccountByIdAsync(Guid userId, Guid accountId);
 
-        Task<bool> UpdateAccountAsync(Account account);
+        Task<bool> UpdateAccountDetailsAsync(Guid userId, Guid accountId, string name, string? description);
 
-        Task<bool> DeleteAccountAsync(Guid accountId);
+        Task<bool> DeleteUserAccountAsync(Guid userId, Guid accountId);
 
         Task<bool> AccountExistsAsync(Guid userId, Guid accountId);
+
+        Task<bool> AccountNameExistsAsync(Guid userId, string name, Guid? excludedAccountId = null);
+
+        Task<bool> CurrencyExistsAsync(Guid currencyId);
 
         Task<bool> CreateAccountAsync(Account account);
     }

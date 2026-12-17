@@ -103,7 +103,9 @@ namespace MonKey.Web
             
             app.UseRouting();
             
-            app.UseStatusCodePagesWithRedirects("/Home/Error/{0}");
+            // Re-execute (not redirect) so the URL stays the same and the browser
+            // gets the real status code (404, 400...) instead of 302 + 200.
+            app.UseStatusCodePagesWithReExecute("/Home/Error/{0}");
             
             //TODO: app.UseCors(MvcDomainPolicyName);
 

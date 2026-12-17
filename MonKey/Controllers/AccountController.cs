@@ -1,7 +1,6 @@
 ﻿namespace MonKey.Controllers
 {
     using AutoMapper;
-    using GCommon;
     using Microsoft.AspNetCore.Mvc;
     using MonKey.GCommon.Exceptions;
     using Services.Core.Contracts;
@@ -11,7 +10,6 @@
     using Web.ViewModels.Account;
     using Web.ViewModels.Currency;
     using static GCommon.OutputMessages.Account;
-    using static GCommon.OutputMessages.User;
 
     public class AccountController : BaseController
     {
@@ -89,21 +87,23 @@
 
             if (model.CurrencyId == Guid.Empty)
             {
-                ModelState.AddModelError(nameof(model.CurrencyId), "Select a currency.");
+                ModelState.AddModelError(nameof(model.CurrencyId), SelectCurrencyMessage);
+            }
+            else if (!await accountService.CurrencyExistsAsync(model.CurrencyId))
+            {
+                ModelState.AddModelError(nameof(model.CurrencyId), CurrencyNotAvailableMessage);
+            }
+
+            if (!string.IsNullOrWhiteSpace(model.Name)
+                && await accountService.IsAccountNameTakenAsync(userId, model.Name))
+            {
+                ModelState.AddModelError(nameof(model.Name), AccountNameTakenMessage);
             }
 
             if (!ModelState.IsValid)
             {
-                return BadRequest(new
-                {
-                    errors = ModelState
-                        .Where(entry => entry.Value?.Errors.Count > 0)
-                        .ToDictionary(
-                            entry => entry.Key,
-                            entry => entry.Value!.Errors.Select(error => error.ErrorMessage).ToArray()),
-                });
+                return BadRequestWithModelErrors();
             }
-
 
             try
             {
@@ -117,9 +117,8 @@
             catch (EntityPersistFailureException)
             {
                 ModelState.AddModelError(string.Empty, CreateAccountFailureMessage);
-                return ValidationProblem(ModelState);
+                return BadRequestWithModelErrors();
             }
-            //TODO: Catch if the Account name is not unique and give the propper message
 
             return Ok(new { redirectUrl = Url.Action(nameof(Index)) });
         }
@@ -132,13 +131,8 @@
                 return BadRequest();
             }
 
-            if (!await accountService.AccountExistsAsync(GetUserGuid(), accountId))
-            {
-                return NotFound();
-            }
-
             AccountDto? accountDto = await accountService
-                .GetAccountDetailsById(accountId);
+                .GetUserAccountByIdAsync(GetUserGuid(), accountId);
 
             if (accountDto == null)
             {
@@ -158,64 +152,73 @@
             {
                 return BadRequest();
             }
-            
-            if (!await accountService.AccountExistsAsync(GetUserGuid(), accountId))
-            {
-                return NotFound();
-            }
 
-            AccountDto? accountDto = await accountService.GetAccountDetailsById(accountId);
+            AccountDto? accountDto = await accountService
+                .GetUserAccountByIdAsync(GetUserGuid(), accountId);
 
             if (accountDto == null)
             {
                 return NotFound();
             }
 
-            AccountFormViewModel accountViewModel = mapper
-                .Map<AccountFormViewModel>(accountDto);
+            AccountEditViewModel accountViewModel = mapper
+                .Map<AccountEditViewModel>(accountDto);
 
             return View(accountViewModel);
         }
 
         [HttpPost]
-        public async Task<IActionResult> Edit(Guid accountId, AccountFormViewModel model)
+        public async Task<IActionResult> Edit(Guid accountId, AccountEditViewModel model)
         {
             if (accountId == Guid.Empty)
             {
                 return BadRequest();
             }
 
-            if (!await accountService.AccountExistsAsync(GetUserGuid(), accountId))
+            Guid userId = GetUserGuid();
+
+            if (!string.IsNullOrWhiteSpace(model.Name)
+                && await accountService.IsAccountNameTakenAsync(userId, model.Name, excludedAccountId: accountId))
+            {
+                ModelState.AddModelError(nameof(model.Name), AccountNameTakenMessage);
+            }
+
+            if (ModelState.IsValid)
+            {
+                try
+                {
+                    UpdateAccountDto accountDto = mapper
+                        .Map<UpdateAccountDto>(model);
+
+                    await accountService.UpdateUserAccountAsync(userId, accountId, accountDto);
+
+                    return RedirectToAction(nameof(Details), new { accountId });
+                }
+                catch (EntityNotFoundException)
+                {
+                    return NotFound();
+                }
+                catch (EntityPersistFailureException)
+                {
+                    ModelState.AddModelError(string.Empty, UpdateAccountFailureMessage);
+                }
+            }
+
+            // Showing the form again: keep what the user typed, but take the
+            // display-only fields from the database, never from the request.
+            AccountDto? currentAccount = await accountService
+                .GetUserAccountByIdAsync(userId, accountId);
+
+            if (currentAccount == null)
             {
                 return NotFound();
             }
 
-            if (!ModelState.IsValid)
-            {
-                return View(model);
-            }
+            model.Id = currentAccount.Id;
+            model.Balance = currentAccount.Balance;
+            model.CurrencyCode = currentAccount.CurrencyCode;
 
-            try
-            {
-                CreateAccountDto accountDto = mapper
-                    .Map<CreateAccountDto>(model);
-
-                accountDto.OwnerId = (Guid)GetUserGuid()!;
-
-                await accountService.UpdateAccountAsync(accountId, accountDto);
-            }
-            catch (EntityPersistFailureException)
-            {
-                ModelState.AddModelError(string.Empty, UpdateAccountFailureMessage);
-                return View(model);
-            }
-            catch (EntityNotFoundException enfe)
-            {
-                ModelState.AddModelError(string.Empty, enfe.Message);
-                return View(model);
-            }
-
-            return RedirectToAction(nameof(Details), new { accountId = accountId });
+            return View(model);
         }
 
         [HttpPost]
@@ -226,25 +229,13 @@
                 return BadRequest();
             }
 
-            if (!await accountService.AccountExistsAsync(GetUserGuid(), accountId))
-            {
-                return NotFound();
-            }
-
             try
             {
-                await accountService.DeleteAccountAsync(accountId);
+                await accountService.DeleteUserAccountAsync(GetUserGuid(), accountId);
             }
-
-            catch (EntityPersistFailureException)
+            catch (EntityNotFoundException)
             {
-                ModelState.AddModelError(string.Empty, UpdateAccountFailureMessage);
-                return View(nameof(Index));
-            }
-            catch (EntityNotFoundException enfe)
-            {
-                ModelState.AddModelError(string.Empty, enfe.Message);
-                return View(nameof(Index));
+                return NotFound();
             }
 
             return RedirectToAction(nameof(Index));

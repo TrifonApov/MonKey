@@ -112,6 +112,26 @@ function displayAccountFormErrors(form, errors) {
   }
 }
 
+document.addEventListener('submit', (event) => {
+  if (!(event.target instanceof HTMLFormElement) || !event.target.matches('[data-delete-account]')) {
+    return;
+  }
+
+  const accountName = event.target.dataset.accountName || 'this account';
+  const confirmed = window.confirm(
+    `Delete "${accountName}"?\n\nAll transactions in this account will be permanently deleted. This cannot be undone.`);
+
+  if (!confirmed) {
+    event.preventDefault();
+    return;
+  }
+
+  const submitButton = event.target.querySelector('button[type="submit"]');
+  if (submitButton) {
+    submitButton.disabled = true;
+  }
+});
+
 function showAccountMessage(message) {
   const alert = document.createElement('div');
   alert.className = 'alert alert-danger account-create-alert';

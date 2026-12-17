@@ -21,5 +21,21 @@
 
             return userGuid;
         }
+
+        /// <summary>
+        /// 400 response in the shape the modal forms' JS expects:
+        /// { errors: { "FieldName": ["message", ...], "": ["form-level message"] } }
+        /// </summary>
+        protected BadRequestObjectResult BadRequestWithModelErrors()
+        {
+            return BadRequest(new
+            {
+                errors = ModelState
+                    .Where(entry => entry.Value?.Errors.Count > 0)
+                    .ToDictionary(
+                        entry => entry.Key,
+                        entry => entry.Value!.Errors.Select(error => error.ErrorMessage).ToArray()),
+            });
+        }
     }
 }

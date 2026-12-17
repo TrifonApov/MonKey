@@ -5,6 +5,7 @@
     using Data.Models;
     using Data.Repository.Contracts;
     using GCommon.Exceptions;
+    using Microsoft.EntityFrameworkCore;
     using Models.Account;
     using Models.Currency;
 
@@ -33,10 +34,10 @@
             return allAccountDtos;
         }
 
-        public async Task<AccountDto?> GetAccountDetailsById(Guid accountId)
+        public async Task<AccountDto?> GetUserAccountByIdAsync(Guid userId, Guid accountId)
         {
             Account? userAccount = await accountRepository
-                .GetAccountDetailsById(accountId);
+                .GetUserAccountByIdAsync(userId, accountId);
 
             if (userAccount == null)
             {
@@ -53,7 +54,16 @@
         {
             Account account = mapper.Map<Account>(accountDto);
 
-            bool result = await accountRepository.CreateAccountAsync(account);
+            bool result;
+            try
+            {
+                result = await accountRepository.CreateAccountAsync(account);
+            }
+            catch (DbUpdateException ex)
+            {
+                // e.g. the unique (OwnerId, Name) index when two requests race past the name check
+                throw new EntityPersistFailureException(ex.Message, ex);
+            }
 
             if (!result)
             {
@@ -69,45 +79,47 @@
             return accountExistsAsync;
         }
 
-        public async Task DeleteAccountAsync(Guid accountId)
+        public async Task<bool> IsAccountNameTakenAsync(Guid userId, string name, Guid? excludedAccountId = null)
         {
-            Account? account = await accountRepository
-                .GetAccountDetailsById(accountId);
+            return await accountRepository
+                .AccountNameExistsAsync(userId, name, excludedAccountId);
+        }
 
-            if (account == null)
+        public async Task<bool> CurrencyExistsAsync(Guid currencyId)
+        {
+            return await accountRepository
+                .CurrencyExistsAsync(currencyId);
+        }
+
+        public async Task DeleteUserAccountAsync(Guid userId, Guid accountId)
+        {
+            // The repository looks the account up by owner, so "false" means
+            // there is no such account for this user. A failed save throws.
+            bool deleted = await accountRepository
+                .DeleteUserAccountAsync(userId, accountId);
+
+            if (!deleted)
             {
                 throw new EntityNotFoundException();
-            }
-
-            bool result = await accountRepository
-                .DeleteAccountAsync(accountId);
-
-            if (!result)
-            {
-                throw new EntityPersistFailureException();
             }
         }
 
-        public async Task UpdateAccountAsync(Guid accountId, CreateAccountDto accountDto)
+        public async Task UpdateUserAccountAsync(Guid userId, Guid accountId, UpdateAccountDto accountDto)
         {
-            Account? account = await accountRepository
-                .GetAccountDetailsById(accountId);
-
-            if (account == null)
+            bool found;
+            try
             {
-                throw new EntityNotFoundException();
+                found = await accountRepository
+                    .UpdateAccountDetailsAsync(userId, accountId, accountDto.Name, accountDto.Description);
+            }
+            catch (DbUpdateException ex)
+            {
+                throw new EntityPersistFailureException(ex.Message, ex);
             }
 
-            account.Name = accountDto.Name;
-            account.Balance = accountDto.Balance;
-            account.Description = accountDto.Description;
-            
-            bool result = await accountRepository
-                .UpdateAccountAsync(account);
-
-            if (!result)
+            if (!found)
             {
-                throw new EntityPersistFailureException();
+                throw new EntityNotFoundException();
             }
         }
 

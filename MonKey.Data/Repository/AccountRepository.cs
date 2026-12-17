@@ -31,38 +31,40 @@
                 .ToArrayAsync();
         }
 
-        public async Task<Account?> GetAccountDetailsById(Guid accountId)
+        public async Task<Account?> GetUserAccountByIdAsync(Guid userId, Guid accountId)
         {
             return await DbContext.Accounts
                 .AsNoTracking()
                 .Include(a => a.Currency)
-                .FirstOrDefaultAsync(a => a.Id == accountId);
+                .FirstOrDefaultAsync(a => a.Id == accountId && a.OwnerId == userId);
         }
 
-        public async Task<bool> UpdateAccountAsync(Account account)
+        public async Task<bool> UpdateAccountDetailsAsync(Guid userId, Guid accountId, string name, string? description)
         {
-            Account accountToUpdate = new()
+            Account? account = await DbContext.Accounts
+                .FirstOrDefaultAsync(a => a.Id == accountId && a.OwnerId == userId);
+
+            if (account == null)
             {
-                Id = account.Id,
-                Name = account.Name,
-                Balance = account.Balance,
-                Description = account.Description,
-                CurrencyId = account.CurrencyId,
-                OwnerId = account.OwnerId,
-                IsDeleted = account.IsDeleted
-            };
+                return false;
+            }
 
-            DbContext.Accounts.Update(accountToUpdate);
-            bool updateResult = await SaveChangesAsync() == 1;
+            // Tracked entity: EF writes only the columns that changed (Name, Description).
+            // Balance is never part of this UPDATE, so a transaction saved in the
+            // meantime can't be overwritten by an account edit.
+            account.Name = name;
+            account.Description = description;
 
-            return updateResult;
+            await SaveChangesAsync();
+
+            return true;
         }
             
-        public async Task<bool> DeleteAccountAsync(Guid accountId)
+        public async Task<bool> DeleteUserAccountAsync(Guid userId, Guid accountId)
         {
             Account? account = await DbContext.Accounts
                 .Include(account => account.Transactions)
-                .FirstOrDefaultAsync(account => account.Id == accountId);
+                .FirstOrDefaultAsync(account => account.Id == accountId && account.OwnerId == userId);
 
             if (account == null)
             {
@@ -78,6 +80,21 @@
         public async Task<bool> AccountExistsAsync(Guid userId, Guid accountId)
         {
             return await DbContext.Accounts.AnyAsync(a => a.Id == accountId && a.OwnerId == userId);
+        }
+
+        public async Task<bool> AccountNameExistsAsync(Guid userId, string name, Guid? excludedAccountId = null)
+        {
+            // SQL Server's default collation compares case-insensitively, the same
+            // way the unique (OwnerId, Name) index does, so "cash" matches "Cash".
+            return await DbContext.Accounts
+                .AnyAsync(a => a.OwnerId == userId
+                               && a.Name == name
+                               && (excludedAccountId == null || a.Id != excludedAccountId));
+        }
+
+        public async Task<bool> CurrencyExistsAsync(Guid currencyId)
+        {
+            return await DbContext.Currencies.AnyAsync(c => c.Id == currencyId);
         }
 
         public async Task<bool> CreateAccountAsync(Account account)
