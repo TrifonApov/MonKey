@@ -2,6 +2,30 @@
 // for details on configuring this project to bundle and minify static web assets.
 
 /**
+ * Tells the server the browser's time zone (e.g. "Europe/Sofia") in the "tz" cookie, so
+ * "today" on the Transactions page and new balance adjustments use the user's local date,
+ * not the server's (UserClock.cs). Updated whenever it changes, e.g. after travelling.
+ */
+(function storeTimeZone() {
+  try {
+    const timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+    if (!timeZone) {
+      return;
+    }
+
+    const value = encodeURIComponent(timeZone);
+    if (document.cookie.split('; ').includes(`tz=${value}`)) {
+      return;
+    }
+
+    const secure = window.location.protocol === 'https:' ? '; secure' : '';
+    document.cookie = `tz=${value}; path=/; max-age=31536000; samesite=lax${secure}`;
+  } catch {
+    // Very old browser: the server falls back to its default time zone.
+  }
+})();
+
+/**
  * Keeps the Transactions page's account filter after a save or delete: if the current
  * page is filtered (?accountId=...) and the server redirects back to the Transactions
  * list, the filter is added to that URL. Other redirects (e.g. to My Accounts) are unchanged.

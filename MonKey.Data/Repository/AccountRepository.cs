@@ -141,7 +141,7 @@
             return await DbContext.Currencies.AnyAsync(c => c.Id == currencyId);
         }
 
-        public async Task<decimal?> AdjustBalanceAsync(Guid userId, Guid accountId, decimal actualBalance, string description)
+        public async Task<decimal?> AdjustBalanceAsync(Guid userId, Guid accountId, decimal actualBalance, string description, DateTime date)
         {
             Account? account = await DbContext.Accounts
                 .FirstOrDefaultAsync(a => a.Id == accountId && a.OwnerId == userId && !a.IsDeleted);
@@ -160,7 +160,6 @@
                 return 0;
             }
 
-            DateTime now = DateTime.Now;
             account.Balance += difference;
             await DbContext.Transactions.AddAsync(new Transaction
             {
@@ -168,8 +167,8 @@
                 TransactionType = TransactionType.Adjustment,
                 Amount = difference,
                 Description = description,
-                DateCreated = now,
-                DateModified = now,
+                DateCreated = date,
+                DateModified = date,
                 AccountId = account.Id
             });
 

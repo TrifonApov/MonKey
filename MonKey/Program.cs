@@ -9,6 +9,7 @@ namespace MonKey.Web
     using Microsoft.EntityFrameworkCore;
     using MonKey.Data;
     using Services.AutoMapping;
+    using Services.Common;
     using Services.Core;
     using Services.Models.Account;
     using Serilog;
@@ -83,6 +84,9 @@ namespace MonKey.Web
 
             builder.Services.RegisterRepositories(typeof(AccountRepository));
             builder.Services.RegisterUserServices(typeof(AccountService));
+
+            builder.Services.AddHttpContextAccessor();
+            builder.Services.AddScoped<IUserClock, UserClock>();
 
             //TODO: Add extensions in Monkey.Web.Infrastructure
             //builder.Services.AddTransient<IIdentitySeeder, IdentitySeeder>();

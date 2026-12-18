@@ -3,6 +3,7 @@ namespace MonKey.Controllers
     using AutoMapper;
     using Microsoft.AspNetCore.Mvc;
     using MonKey.Data.Models;
+    using MonKey.Services.Common;
     using MonKey.Services.Core.Contracts;
     using MonKey.Services.Models.Transaction;
     using MonKey.Web.ViewModels.Transaction;
@@ -13,12 +14,18 @@ namespace MonKey.Controllers
         private readonly ITransactionService transactionService;
         private readonly IAccountService accountService;
         private readonly IMapper mapper;
+        private readonly IUserClock userClock;
 
-        public TransactionController(ITransactionService transactionService, IAccountService accountService, IMapper mapper)
+        public TransactionController(
+            ITransactionService transactionService,
+            IAccountService accountService,
+            IMapper mapper,
+            IUserClock userClock)
         {
             this.transactionService = transactionService;
             this.accountService = accountService;
             this.mapper = mapper;
+            this.userClock = userClock;
         }
 
         [HttpGet]
@@ -32,7 +39,7 @@ namespace MonKey.Controllers
             string selectedPeriod = TransactionPeriods
                 .FirstOrDefault(value => string.Equals(value, period, StringComparison.OrdinalIgnoreCase)) ?? "Today";
 
-            DateTime today = DateTime.Today;
+            DateTime today = userClock.Today;
             if (selectedPeriod == "Today" && date.HasValue)
             {
                 offset = (date.Value.Date - today).Days;
@@ -379,7 +386,7 @@ namespace MonKey.Controllers
                 });
             }
 
-            int dayOffset = (model.DateCreated.Date - DateTime.Today).Days;
+            int dayOffset = (model.DateCreated.Date - userClock.Today).Days;
             return Ok(new { redirectUrl = Url.Action(nameof(Index), new { period = "Today", offset = dayOffset }) });
         }
 
@@ -456,7 +463,7 @@ namespace MonKey.Controllers
                 });
             }
 
-            int dayOffset = (model.DateCreated.Date - DateTime.Today).Days;
+            int dayOffset = (model.DateCreated.Date - userClock.Today).Days;
             return Ok(new { redirectUrl = Url.Action(nameof(Index), new { period = "Today", offset = dayOffset }) });
         }
 
@@ -558,7 +565,7 @@ namespace MonKey.Controllers
                 return Url.Action("Index", "Account")!;
             }
 
-            int dayOffset = (dateCreated.Date - DateTime.Today).Days;
+            int dayOffset = (dateCreated.Date - userClock.Today).Days;
             return Url.Action(nameof(Index), new { period = "Today", offset = dayOffset })!;
         }
 
