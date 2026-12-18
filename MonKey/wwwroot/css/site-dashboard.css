@@ -409,6 +409,15 @@
   background: #f9e3d2;
 }
 
+/* Illustrative bar heights (classes, not style attributes: the CSP blocks inline styles) */
+.chart-bar-mon { --bar-height: 38%; }
+.chart-bar-tue { --bar-height: 59%; }
+.chart-bar-wed { --bar-height: 46%; }
+.chart-bar-thu { --bar-height: 72%; }
+.chart-bar-fri { --bar-height: 88%; }
+.chart-bar-sat { --bar-height: 51%; }
+.chart-bar-sun { --bar-height: 29%; }
+
 .chart-bar-highlight {
   background: linear-gradient(180deg, #f2a366, #e77b38);
   box-shadow: 0 4px 12px rgba(226, 115, 49, 0.18);

@@ -6,6 +6,7 @@
     using Data.Repository.Contracts;
     using GCommon.Exceptions;
     using Microsoft.EntityFrameworkCore;
+    using Microsoft.Extensions.Logging;
     using Models.Category;
     using static GCommon.OutputMessages.Category;
 
@@ -13,11 +14,13 @@
     {
         private readonly ICategoryRepository categoryRepository;
         private readonly IMapper mapper;
+        private readonly ILogger<CategoryService> logger;
 
-        public CategoryService(ICategoryRepository categoryRepository, IMapper mapper)
+        public CategoryService(ICategoryRepository categoryRepository, IMapper mapper, ILogger<CategoryService> logger)
         {
             this.categoryRepository = categoryRepository;
             this.mapper = mapper;
+            this.logger = logger;
         }
 
         public async Task<IEnumerable<CategoryDto>> GetUserCategoriesAsync(Guid userId)
@@ -74,6 +77,7 @@
             catch (DbUpdateException ex)
             {
                 // e.g. the unique (OwnerId, CategoryType, Name) index when two requests race past the name check
+                logger.LogError(ex, "Could not create a category for user {UserId}.", userId);
                 throw new EntityPersistFailureException(CreateCategoryFailureMessage, ex);
             }
 
@@ -104,6 +108,7 @@
             }
             catch (DbUpdateException ex)
             {
+                // Logged by the caller (registration continues without them).
                 throw new EntityPersistFailureException(CreateCategoryFailureMessage, ex);
             }
 
@@ -127,6 +132,7 @@
             }
             catch (DbUpdateException ex)
             {
+                logger.LogError(ex, "Could not update category {CategoryId} for user {UserId}.", categoryId, userId);
                 throw new EntityPersistFailureException(UpdateCategoryFailureMessage, ex);
             }
 
@@ -157,6 +163,7 @@
             }
             catch (DbUpdateException ex)
             {
+                logger.LogError(ex, "Could not delete category {CategoryId} for user {UserId}.", categoryId, userId);
                 throw new EntityPersistFailureException(DeleteCategoryFailureMessage, ex);
             }
 

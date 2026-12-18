@@ -2,6 +2,7 @@ namespace MonKey.Web
 {
     using Data.Models;
     using Data.Repository;
+    using Infrastructure;
     using Infrastructure.Extensions;
     using Microsoft.AspNetCore.DataProtection;
     using Microsoft.AspNetCore.Identity;
@@ -91,11 +92,7 @@ namespace MonKey.Web
                 app.UseHsts();
             }
 
-            app.Use(async (context, next) =>
-            {
-                context.Response.Headers.Append("Permissions-Policy", "unload=*");
-                await next();
-            });
+            app.UseSecurityHeaders(app.Environment.IsDevelopment());
 
             app.UseHttpsRedirection();
             
