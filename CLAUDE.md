@@ -48,6 +48,7 @@ Repo: github.com/TrifonApov/MonKey
 - Transactions page: periods Today / This Week / This Month / This Year / All Time, optional ?accountId= filter (own account only, archived allowed; includes the other leg of its transfers). Every link/form on the page keeps accountId; JS redirects after save/delete keep it via keepAccountFilter (site.js)
 - Account cards show "Recent activity" (latest transactions of any type) with "View all transactions" -> Transactions?period=All Time&accountId=
 - Destructive actions ask for confirmation before submitting. Account archive / delete permanently use showConfirmModal / confirmThenSubmit (site.js): a Bootstrap dialog whose confirm button is enabled only after an "I understand…" checkbox is ticked. Transaction/transfer/category deletes still use window.confirm
+- Security headers (MonKey/Infrastructure/SecurityHeadersExtensions.cs) send a strict CSP: no inline `<script>` blocks, no `style="..."` attributes and no `onclick=` handlers – put JS in wwwroot/js and styles in CSS classes. Only external origins allowed: Google Fonts (fonts.googleapis.com / fonts.gstatic.com); a new CDN must be added to the CSP
 - Errors: friendly Views/Shared/Error.cshtml via UseStatusCodePagesWithReExecute("/Home/Error/{0}") (404, 403, 4xx, 500)
 
 ## Environments & deployment
@@ -61,9 +62,9 @@ Repo: github.com/TrifonApov/MonKey
 - While the app runs in Visual Studio, bin/Debug is locked: build and run dotnet ef with `--configuration Release`
 
 ## Status / next up
-- Done: accounts CRUD, categories with types, transactions (create/edit/delete, daily/weekly/monthly/yearly views), transfers, deployment + CI/CD, "Remember me" (30-day sliding cookie), privacy page, account security review (ownership checks, validation, friendly error pages, balance adjustments, archive vs delete permanently), categories per user with a default set for new users
+- Done: accounts CRUD, categories with types, transactions (create/edit/delete, daily/weekly/monthly/yearly views), transfers, deployment + CI/CD, "Remember me" (30-day sliding cookie), privacy page, account security review (ownership checks, validation, friendly error pages, balance adjustments, archive vs delete permanently), categories per user with a default set for new users, security headers (CSP, X-Content-Type-Options, X-Frame-Options, Referrer-Policy, Permissions-Policy) and ILogger error logging for failed saves
 - Next:
-  - Security headers (X-Content-Type-Options, frame-ancestors/X-Frame-Options, Referrer-Policy, CSP) and error logging (ILogger)
+  - Make logs visible on the hosted site (MonsterASP: stdout log or a file logger) – right now ILogger output only reaches the console/debug providers
 - Later: statistics pages (spending/income by account and category, with charts)
 - Open issues:
   - Cookie consent: only essential cookies are used (auth, antiforgery), so a banner is probably not required – confirm

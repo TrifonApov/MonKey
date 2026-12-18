@@ -6,6 +6,7 @@
     using Data.Repository.Contracts;
     using GCommon.Exceptions;
     using Microsoft.EntityFrameworkCore;
+    using Microsoft.Extensions.Logging;
     using Models.Account;
     using Models.Currency;
     using static GCommon.OutputMessages.Account;
@@ -14,11 +15,13 @@
     {
         private readonly IAccountRepository accountRepository;
         private readonly IMapper mapper;
+        private readonly ILogger<AccountService> logger;
 
-        public AccountService(IAccountRepository accountRepository, IMapper mapper)
+        public AccountService(IAccountRepository accountRepository, IMapper mapper, ILogger<AccountService> logger)
         {
             this.accountRepository = accountRepository;
             this.mapper = mapper;
+            this.logger = logger;
         }
 
         public async Task<IEnumerable<AccountDto>> GetAllUserAccountsOrderByNameAsync(Guid userId)
@@ -107,6 +110,7 @@
             catch (DbUpdateException ex)
             {
                 // e.g. the unique (OwnerId, Name) index when two requests race past the name check
+                logger.LogError(ex, "Could not create an account for user {UserId}.", account.OwnerId);
                 throw new EntityPersistFailureException(ex.Message, ex);
             }
 
@@ -176,6 +180,8 @@
             }
             catch (DbUpdateException ex)
             {
+                logger.LogError(ex, "Could not set archived = {Archived} on account {AccountId} for user {UserId}.",
+                    archived, accountId, userId);
                 throw new EntityPersistFailureException(ex.Message, ex);
             }
 
@@ -195,6 +201,7 @@
             }
             catch (DbUpdateException ex)
             {
+                logger.LogError(ex, "Could not update account {AccountId} for user {UserId}.", accountId, userId);
                 throw new EntityPersistFailureException(ex.Message, ex);
             }
 
@@ -222,6 +229,7 @@
             }
             catch (DbUpdateException ex)
             {
+                logger.LogError(ex, "Could not adjust the balance of account {AccountId} for user {UserId}.", accountId, userId);
                 throw new EntityPersistFailureException(ex.Message, ex);
             }
 
