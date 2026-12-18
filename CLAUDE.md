@@ -57,14 +57,20 @@ Repo: github.com/TrifonApov/MonKey
 - Workflow: feature branch -> PR -> merge to master -> GitHub Actions auto-deploys via Web Deploy and runs `dotnet ef database update` on the hosted DB
 - Take a hosted DB backup before merging a migration that changes data
 - master is protected by a GitHub ruleset; deploy secrets are in GitHub Actions secrets
-- RequireConfirmedEmail is off (no email confirmation for now)
+- Logging: Serilog (MonKey/Infrastructure/LoggingExtensions.cs) writes console + daily files in {content root}/logs/monkey-yyyyMMdd.log, kept 14 days; levels in the "Serilog" section of appsettings. One line per request (path without query, status, ms, IP, X-Forwarded-For, user id). On the host, read them in the MonsterASP web dashboard file manager (no FTP). Web Deploy doesn't delete extra server files, so logs survive deploys. The privacy page mentions the logs and the 14 days
+- RequireConfirmedEmail is off (no email confirmation for now); the free MonsterASP plan can't send email
 - Dev DB is also reachable from a second PC over LAN / Tailscale
 - While the app runs in Visual Studio, bin/Debug is locked: build and run dotnet ef with `--configuration Release`
 
 ## Status / next up
-- Done: accounts CRUD, categories with types, transactions (create/edit/delete, daily/weekly/monthly/yearly views), transfers, deployment + CI/CD, "Remember me" (30-day sliding cookie), privacy page, account security review (ownership checks, validation, friendly error pages, balance adjustments, archive vs delete permanently), categories per user with a default set for new users, security headers (CSP, X-Content-Type-Options, X-Frame-Options, Referrer-Policy, Permissions-Policy) and ILogger error logging for failed saves
-- Next:
-  - Make logs visible on the hosted site (MonsterASP: stdout log or a file logger) – right now ILogger output only reaches the console/debug providers
+- Done: accounts CRUD, categories with types, transactions (create/edit/delete, daily/weekly/monthly/yearly views), transfers, deployment + CI/CD, "Remember me" (30-day sliding cookie), privacy page, account security review (ownership checks, validation, friendly error pages, balance adjustments, archive vs delete permanently), categories per user with a default set for new users, security headers (CSP, X-Content-Type-Options, X-Frame-Options, Referrer-Policy, Permissions-Policy) and ILogger error logging for failed saves, Serilog file logs readable on the host
+- Next: security hardening branch
+  - Disable built-in Identity UI pages that need email or aren't supported (ForgotPassword, Manage/Email, DeletePersonalData, 2FA...) until email exists
+  - Rate limiting (AddRateLimiter) on Login/Register POST per IP – first check in the hosted logs whether ClientIp is the visitor or a proxy (X-Forwarded-For)
+  - "Sign out everywhere" (UpdateSecurityStampAsync) + SecurityStampValidator interval ~5 min; the 30-day "Remember me" cookie stays
+  - Explicit auth cookie flags (HttpOnly, SecurePolicy Always, SameSite Lax); AllowedHosts = mon-k-ey.tryasp.net in production only
+  - CI: `dotnet list package --vulnerable` + Dependabot alerts
+- When email is available (maybe MonsterASP premium plan): email confirmation, password reset, re-enable those Identity pages
 - Later: statistics pages (spending/income by account and category, with charts)
 - Open issues:
   - Cookie consent: only essential cookies are used (auth, antiforgery), so a banner is probably not required – confirm

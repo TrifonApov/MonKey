@@ -11,6 +11,7 @@ namespace MonKey.Web
     using Services.AutoMapping;
     using Services.Core;
     using Services.Models.Account;
+    using Serilog;
     using ViewModels.Account;
 
     public class Program
@@ -18,7 +19,26 @@ namespace MonKey.Web
         public static void Main(string[] args)
         {
             WebApplicationBuilder builder = WebApplication.CreateBuilder(args);
+            builder.AddFileLogging();
 
+            try
+            {
+                ConfigureAndRun(builder);
+            }
+            catch (Exception ex) when (ex is not HostAbortedException) // thrown on purpose by "dotnet ef"
+            {
+                // e.g. a missing connection string: without this the host only shows a generic 500.30 page
+                Log.Fatal(ex, "The application failed to start.");
+                throw;
+            }
+            finally
+            {
+                Log.CloseAndFlush();
+            }
+        }
+
+        private static void ConfigureAndRun(WebApplicationBuilder builder)
+        {
             // Add services to the container.
             string connectionString = builder
                                           .Configuration
@@ -97,7 +117,10 @@ namespace MonKey.Web
             app.UseHttpsRedirection();
             
             app.UseStaticFiles();
-            
+
+            // After static files (not logged); before status code pages, so the final status is logged.
+            app.UseRequestLogging();
+
             app.UseRouting();
             
             // Re-execute (not redirect) so the URL stays the same and the browser
