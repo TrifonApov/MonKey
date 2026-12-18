@@ -6,6 +6,7 @@
     using Data.Repository.Contracts;
     using GCommon.Exceptions;
     using Microsoft.EntityFrameworkCore;
+    using Common;
     using Microsoft.Extensions.Logging;
     using Models.Account;
     using Models.Currency;
@@ -16,12 +17,18 @@
         private readonly IAccountRepository accountRepository;
         private readonly IMapper mapper;
         private readonly ILogger<AccountService> logger;
+        private readonly IUserClock userClock;
 
-        public AccountService(IAccountRepository accountRepository, IMapper mapper, ILogger<AccountService> logger)
+        public AccountService(
+            IAccountRepository accountRepository,
+            IMapper mapper,
+            ILogger<AccountService> logger,
+            IUserClock userClock)
         {
             this.accountRepository = accountRepository;
             this.mapper = mapper;
             this.logger = logger;
+            this.userClock = userClock;
         }
 
         public async Task<IEnumerable<AccountDto>> GetAllUserAccountsOrderByNameAsync(Guid userId)
@@ -90,7 +97,7 @@
             // transaction, so it shows in the history and can be corrected later.
             if (account.Balance != 0)
             {
-                DateTime now = DateTime.Now;
+                DateTime now = userClock.Now;
                 account.Transactions.Add(new Transaction
                 {
                     Id = Guid.NewGuid(),
@@ -225,7 +232,7 @@
             try
             {
                 difference = await accountRepository
-                    .AdjustBalanceAsync(userId, accountId, actualBalance, description);
+                    .AdjustBalanceAsync(userId, accountId, actualBalance, description, userClock.Now);
             }
             catch (DbUpdateException ex)
             {

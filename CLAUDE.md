@@ -34,6 +34,7 @@ Repo: github.com/TrifonApov/MonKey
   - Transfer = two Transaction rows (one per account) sharing a TransferId; exchange rate entered manually
   - Adjustment = opening balance or manual correction: no category (check constraint), any sign, not editable (delete to undo), excluded from income/expense totals and statistics
   - Created/modified dates set automatically
+  - Dates are stored as the user's local wall-clock time (no offset). The server runs in +01:00 and users may be elsewhere, so never use DateTime.Now/Today for user-facing dates: inject IUserClock (MonKey.Services.Common; Now/Today in the user's zone). site.js stores the browser's IANA zone in the "tz" cookie; UserClock (MonKey/Infrastructure) validates it, fallback Europe/Sofia. DateModified (audit only) still uses server time
 - Category – CategoryType limited to "Income" / "Outcome" (EF Core check constraint); references Icon table by FK (Restrict delete)
   - Owned per user (OwnerId); name unique per user + type; transactions may only use the user's own category of the matching type
   - New users get a copy of the default set (Services.Core/DefaultCategories) at registration; a failure is logged and doesn't block registration
@@ -70,10 +71,9 @@ Repo: github.com/TrifonApov/MonKey
 - While the app runs in Visual Studio, bin/Debug is locked: build and run dotnet ef with `--configuration Release`
 
 ## Status / next up
-- Done: accounts CRUD, categories with types, transactions (create/edit/delete, daily/weekly/monthly/yearly views), transfers, deployment + CI/CD, "Remember me" (30-day sliding cookie), privacy page, account security review (ownership checks, validation, friendly error pages, balance adjustments, archive vs delete permanently), categories per user with a default set for new users, security headers (CSP, X-Content-Type-Options, X-Frame-Options, Referrer-Policy, Permissions-Policy) and ILogger error logging for failed saves, Serilog file logs readable on the host, security hardening (Identity page allowlist, rate limiting, sign out everywhere, cookie flags, AllowedHosts, vulnerable-package check, Dependabot)
-- Next: user time zone. The server runs in +01:00, users may be elsewhere (the owner is +02:00), so DateTime.Now/Today on the server gives the wrong "today" around midnight. Plan: site.js stores the browser's IANA zone (Intl...timeZone) in a "tz" cookie; a scoped user-clock service validates it (fallback Europe/Sofia) and provides Now/Today; replace DateTime.Now/Today in TransactionController, Transaction/Index.cshtml, AccountService/AccountRepository (opening balance, adjustments); leave DateModified. Stored dates stay local wall-clock time (no migration). Mention the tz cookie on the privacy page
+- Done: accounts CRUD, categories with types, transactions (create/edit/delete, daily/weekly/monthly/yearly views), transfers, deployment + CI/CD, "Remember me" (30-day sliding cookie), privacy page, account security review (ownership checks, validation, friendly error pages, balance adjustments, archive vs delete permanently), categories per user with a default set for new users, security headers (CSP, X-Content-Type-Options, X-Frame-Options, Referrer-Policy, Permissions-Policy) and ILogger error logging for failed saves, Serilog file logs readable on the host, security hardening (Identity page allowlist, rate limiting, sign out everywhere, cookie flags, AllowedHosts, vulnerable-package check, Dependabot), per-user time zone
+- Next: statistics pages (spending/income by account and category, with charts)
 - When email is available (maybe MonsterASP premium plan): email confirmation, password reset, add those Identity pages to the allowlist
-- Later: statistics pages (spending/income by account and category, with charts)
 - Open issues:
-  - Cookie consent: only essential cookies are used (auth, antiforgery), so a banner is probably not required – confirm
+  - Cookie consent: only essential/functional cookies are used (auth, antiforgery, tz), so a banner is probably not required – confirm
   - CORS is not needed (same-origin MVC app); don't add a CORS policy unless a cross-origin client appears

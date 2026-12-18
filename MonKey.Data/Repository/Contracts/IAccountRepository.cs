@@ -35,6 +35,6 @@
         /// Records an Adjustment transaction so the balance becomes <paramref name="actualBalance"/>.
         /// Returns the difference applied (0 if it already matched), or null if the user has no such account.
         /// </summary>
-        Task<decimal?> AdjustBalanceAsync(Guid userId, Guid accountId, decimal actualBalance, string description);
+        Task<decimal?> AdjustBalanceAsync(Guid userId, Guid accountId, decimal actualBalance, string description, DateTime date);
     }
 }

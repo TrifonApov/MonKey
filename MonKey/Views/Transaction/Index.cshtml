@@ -1,4 +1,5 @@
 ﻿@model TransactionIndexViewModel
+@inject MonKey.Services.Common.IUserClock UserClock
 
 @{
     ViewData["Title"] = "Transactions";
@@ -64,7 +65,7 @@
                             <input type="hidden" name="accountId" value="@accountId" />
                         }
                         <label for="transaction-selected-date">Choose date</label>
-                        <input id="transaction-selected-date" type="date" name="date" value="@DateTime.Today.AddDays(Model.Offset).ToString("yyyy-MM-dd")" />
+                        <input id="transaction-selected-date" type="date" name="date" value="@UserClock.Today.AddDays(Model.Offset).ToString("yyyy-MM-dd")" />
                         <button type="submit">Go</button>
                     </form>
                 }
