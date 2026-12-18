@@ -38,6 +38,9 @@ namespace MonKey.Controllers
                 StatusCodes.Status404NotFound => (
                     "We couldn't find that page",
                     "It may have been moved or deleted, or the link might be wrong."),
+                StatusCodes.Status429TooManyRequests => (
+                    "Too many attempts",
+                    "For your security, please wait a few minutes and then try again."),
                 >= 400 and < 500 => (
                     "That request didn't look right",
                     "The link may be broken or incomplete. Please go back and try again."),

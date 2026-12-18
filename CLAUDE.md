@@ -49,7 +49,14 @@ Repo: github.com/TrifonApov/MonKey
 - Account cards show "Recent activity" (latest transactions of any type) with "View all transactions" -> Transactions?period=All Time&accountId=
 - Destructive actions ask for confirmation before submitting. Account archive / delete permanently use showConfirmModal / confirmThenSubmit (site.js): a Bootstrap dialog whose confirm button is enabled only after an "I understand…" checkbox is ticked. Transaction/transfer/category deletes still use window.confirm
 - Security headers (MonKey/Infrastructure/SecurityHeadersExtensions.cs) send a strict CSP: no inline `<script>` blocks, no `style="..."` attributes and no `onclick=` handlers – put JS in wwwroot/js and styles in CSS classes. Only external origins allowed: Google Fonts (fonts.googleapis.com / fonts.gstatic.com); a new CDN must be added to the CSP
-- Errors: friendly Views/Shared/Error.cshtml via UseStatusCodePagesWithReExecute("/Home/Error/{0}") (404, 403, 4xx, 500)
+- Errors: friendly Views/Shared/Error.cshtml via UseStatusCodePagesWithReExecute("/Home/Error/{0}") (404, 403, 429, 4xx, 500)
+
+## Security
+- Identity UI: only an allowlist of built-in pages is reachable (MonKey/Infrastructure/IdentityPagesExtensions.cs): Login, Register, Logout, Lockout, AccessDenied, Manage/Index, Manage/ChangePassword; every other Identity page is 404. A newly scaffolded or re-enabled Identity page must be added there. The Manage menu is our own Manage/_ManageNav.cshtml
+- Rate limiting (MonKey/Infrastructure/RateLimitingExtensions.cs), per client IP (the host passes the real visitor IP; X-Forwarded-For is empty, no proxy): POST Login 10/min, POST Register 5/hour (50 in Development) -> 429 with Retry-After
+- Sign-in cookie: 30-day sliding "Remember me", HttpOnly, SameSite=Lax, Secure always outside Development. Security stamp re-checked every 5 min: a password change or Manage > "Sign out everywhere" signs out other devices within minutes
+- AllowedHosts: "mon-k-ey.tryasp.net;localhost" (appsettings.json), "*" in Development. A new domain/binding must be added there, or requests to it get 400
+- CI build fails on vulnerable NuGet packages (`dotnet list package --vulnerable --include-transitive`); Dependabot (.github/dependabot.yml) opens weekly update PRs, major versions ignored
 
 ## Environments & deployment
 - Connection strings in user secrets: DefaultConnection (local), MonsterASPNet (hosted)
@@ -63,14 +70,9 @@ Repo: github.com/TrifonApov/MonKey
 - While the app runs in Visual Studio, bin/Debug is locked: build and run dotnet ef with `--configuration Release`
 
 ## Status / next up
-- Done: accounts CRUD, categories with types, transactions (create/edit/delete, daily/weekly/monthly/yearly views), transfers, deployment + CI/CD, "Remember me" (30-day sliding cookie), privacy page, account security review (ownership checks, validation, friendly error pages, balance adjustments, archive vs delete permanently), categories per user with a default set for new users, security headers (CSP, X-Content-Type-Options, X-Frame-Options, Referrer-Policy, Permissions-Policy) and ILogger error logging for failed saves, Serilog file logs readable on the host
-- Next: security hardening branch
-  - Disable built-in Identity UI pages that need email or aren't supported (ForgotPassword, Manage/Email, DeletePersonalData, 2FA...) until email exists
-  - Rate limiting (AddRateLimiter) on Login/Register POST per IP – first check in the hosted logs whether ClientIp is the visitor or a proxy (X-Forwarded-For)
-  - "Sign out everywhere" (UpdateSecurityStampAsync) + SecurityStampValidator interval ~5 min; the 30-day "Remember me" cookie stays
-  - Explicit auth cookie flags (HttpOnly, SecurePolicy Always, SameSite Lax); AllowedHosts = mon-k-ey.tryasp.net in production only
-  - CI: `dotnet list package --vulnerable` + Dependabot alerts
-- When email is available (maybe MonsterASP premium plan): email confirmation, password reset, re-enable those Identity pages
+- Done: accounts CRUD, categories with types, transactions (create/edit/delete, daily/weekly/monthly/yearly views), transfers, deployment + CI/CD, "Remember me" (30-day sliding cookie), privacy page, account security review (ownership checks, validation, friendly error pages, balance adjustments, archive vs delete permanently), categories per user with a default set for new users, security headers (CSP, X-Content-Type-Options, X-Frame-Options, Referrer-Policy, Permissions-Policy) and ILogger error logging for failed saves, Serilog file logs readable on the host, security hardening (Identity page allowlist, rate limiting, sign out everywhere, cookie flags, AllowedHosts, vulnerable-package check, Dependabot)
+- Next: user time zone. The server runs in +01:00, users may be elsewhere (the owner is +02:00), so DateTime.Now/Today on the server gives the wrong "today" around midnight. Plan: site.js stores the browser's IANA zone (Intl...timeZone) in a "tz" cookie; a scoped user-clock service validates it (fallback Europe/Sofia) and provides Now/Today; replace DateTime.Now/Today in TransactionController, Transaction/Index.cshtml, AccountService/AccountRepository (opening balance, adjustments); leave DateModified. Stored dates stay local wall-clock time (no migration). Mention the tz cookie on the privacy page
+- When email is available (maybe MonsterASP premium plan): email confirmation, password reset, add those Identity pages to the allowlist
 - Later: statistics pages (spending/income by account and category, with charts)
 - Open issues:
   - Cookie consent: only essential cookies are used (auth, antiforgery), so a banner is probably not required – confirm

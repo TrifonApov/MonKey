@@ -55,11 +55,29 @@ namespace MonKey.Web
                 .PersistKeysToDbContext<MonkeyDbContext>()
                 .SetApplicationName("MonKey");
 
+            // HTTPS-only cookies in production; locally the "http" launch profile still needs to work.
+            CookieSecurePolicy securePolicy = builder.Environment.IsDevelopment()
+                ? CookieSecurePolicy.SameAsRequest
+                : CookieSecurePolicy.Always;
+
             builder.Services.ConfigureApplicationCookie(options =>
             {
                 options.ExpireTimeSpan = TimeSpan.FromDays(30);
                 options.SlidingExpiration = true;
+                options.Cookie.HttpOnly = true;
+                options.Cookie.SameSite = SameSiteMode.Lax;
+                options.Cookie.SecurePolicy = securePolicy;
             });
+
+            builder.Services.AddAntiforgery(options => options.Cookie.SecurePolicy = securePolicy);
+
+            // How often a sign-in cookie is re-checked against the user's security stamp. A password
+            // change or "Sign out everywhere" changes the stamp, so other devices are signed out
+            // within this time. The 30-day "Remember me" lifetime is not affected.
+            builder.Services.Configure<SecurityStampValidatorOptions>(options =>
+                options.ValidationInterval = TimeSpan.FromMinutes(5));
+
+            builder.Services.AddAuthRateLimiting(builder.Environment.IsDevelopment());
 
             builder.Services.AddDatabaseDeveloperPageExceptionFilter();
 
@@ -126,6 +144,10 @@ namespace MonKey.Web
             // Re-execute (not redirect) so the URL stays the same and the browser
             // gets the real status code (404, 400...) instead of 302 + 200.
             app.UseStatusCodePagesWithReExecute("/Home/Error/{0}");
+
+            app.UseSupportedIdentityPagesOnly();
+
+            app.UseRateLimiter();
             
             //TODO: app.UseCors(MvcDomainPolicyName);
 
