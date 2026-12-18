@@ -10,10 +10,14 @@ namespace MonKey.Web.Areas.Identity.Pages.Account.Manage
     public class IndexModel : PageModel
     {
         private readonly UserManager<Data.Models.ApplicationUser> userManager;
+        private readonly SignInManager<Data.Models.ApplicationUser> signInManager;
 
-        public IndexModel(UserManager<Data.Models.ApplicationUser> userManager)
+        public IndexModel(
+            UserManager<Data.Models.ApplicationUser> userManager,
+            SignInManager<Data.Models.ApplicationUser> signInManager)
         {
             this.userManager = userManager;
+            this.signInManager = signInManager;
         }
 
         [BindProperty]
@@ -73,6 +77,24 @@ namespace MonKey.Web.Areas.Identity.Pages.Account.Manage
 
             this.StatusMessage = "Your profile has been updated.";
             return this.RedirectToPage();
+        }
+
+        /// <summary>
+        /// Signs the user out on every device, this one included: a new security stamp
+        /// invalidates all existing sign-in cookies (checked every few minutes, see Program.cs).
+        /// </summary>
+        public async Task<IActionResult> OnPostSignOutEverywhereAsync()
+        {
+            var user = await this.userManager.GetUserAsync(this.User);
+            if (user is null)
+            {
+                return this.NotFound("Unable to load your account.");
+            }
+
+            await this.userManager.UpdateSecurityStampAsync(user);
+            await this.signInManager.SignOutAsync();
+
+            return this.RedirectToPage("/Account/Login", new { area = "Identity" });
         }
 
         public class InputModel

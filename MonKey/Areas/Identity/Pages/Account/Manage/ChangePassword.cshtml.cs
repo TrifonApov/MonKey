@@ -61,7 +61,8 @@ namespace MonKey.Web.Areas.Identity.Pages.Account.Manage
             }
 
             await this.signInManager.RefreshSignInAsync(user);
-            this.StatusMessage = "Your password has been changed.";
+            // ChangePasswordAsync renewed the security stamp: other devices are signed out within minutes.
+            this.StatusMessage = "Your password has been changed. Your other devices will be signed out within a few minutes.";
             return this.RedirectToPage();
         }
 

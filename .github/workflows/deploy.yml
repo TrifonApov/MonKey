@@ -17,6 +17,16 @@ jobs:
       - run: dotnet restore
       - run: dotnet build --configuration Release --no-restore
 
+      - name: Check for vulnerable packages
+        shell: pwsh
+        run: |
+          $output = dotnet list package --vulnerable --include-transitive 2>&1 | Out-String
+          Write-Output $output
+          if ($output -match 'has the following vulnerable packages') {
+            Write-Error 'Vulnerable NuGet packages found (see the list above).'
+            exit 1
+          }
+
   deploy:
     needs: build
     if: github.event_name == 'push' && github.ref == 'refs/heads/master'
