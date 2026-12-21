@@ -22,6 +22,7 @@ Repo: github.com/TrifonApov/MonKey
 - Account – Guid Id, Name (unique per user), optional Description, Balance, FK to Currency
   - Balance is stored on the account and updated by transactions (not calculated); invariant: Balance = SUM(its transactions' Amount)
   - Balance is never edited directly: the opening balance is an Adjustment transaction ("Opening balance"); corrections go through Account/AdjustBalance
+  - Simultaneous saves: Account.RowVersion makes EF reject a save based on outdated data. Every repository method that updates or deletes an Account wraps its load-change-save in RetryOnConflictAsync (BaseRepository), which clears the change tracker and runs it again; new ones must do the same
   - Edit changes only Name and Description; currency and owner never change
   - Each account has a single currency
   - Archive (the IsDeleted column = "archived"): hidden from account lists, pickers and totals; read-only (no edit, adjust, or changes to its transactions/transfers); history stays; can be restored

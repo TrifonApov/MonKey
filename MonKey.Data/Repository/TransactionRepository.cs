@@ -74,7 +74,12 @@ namespace MonKey.Data.Repository
                 .ToDictionaryAsync(group => group.CategoryId, group => group.Count);
         }
 
-        public async Task<bool> CreateTransactionAsync(Guid userId, Transaction transaction)
+        public Task<bool> CreateTransactionAsync(Guid userId, Transaction transaction)
+        {
+            return RetryOnConflictAsync(() => TryCreateTransactionAsync(userId, transaction));
+        }
+
+        private async Task<bool> TryCreateTransactionAsync(Guid userId, Transaction transaction)
         {
             Account? account = await DbContext.Accounts
                 .FirstOrDefaultAsync(account => account.Id == transaction.AccountId
@@ -89,12 +94,18 @@ namespace MonKey.Data.Repository
             }
 
             account.Balance += transaction.Amount;
+            transaction.Account = account; // on a retry it still points to the outdated account
             await DbContext.Transactions.AddAsync(transaction);
 
             return await SaveChangesAsync() > 0;
         }
 
-        public async Task<bool> UpdateTransactionAsync(Guid userId, Guid transactionId, Transaction transaction)
+        public Task<bool> UpdateTransactionAsync(Guid userId, Guid transactionId, Transaction transaction)
+        {
+            return RetryOnConflictAsync(() => TryUpdateTransactionAsync(userId, transactionId, transaction));
+        }
+
+        private async Task<bool> TryUpdateTransactionAsync(Guid userId, Guid transactionId, Transaction transaction)
         {
             Transaction? existingTransaction = await DbContext.Transactions
                 .Include(current => current.Account)
@@ -136,7 +147,12 @@ namespace MonKey.Data.Repository
             return await SaveChangesAsync() > 0;
         }
 
-        public async Task<bool> DeleteTransactionAsync(Guid userId, Guid transactionId)
+        public Task<bool> DeleteTransactionAsync(Guid userId, Guid transactionId)
+        {
+            return RetryOnConflictAsync(() => TryDeleteTransactionAsync(userId, transactionId));
+        }
+
+        private async Task<bool> TryDeleteTransactionAsync(Guid userId, Guid transactionId)
         {
             Transaction? transaction = await DbContext.Transactions
                 .Include(current => current.Account)
@@ -151,7 +167,7 @@ namespace MonKey.Data.Repository
 
             if (transaction.TransferId.HasValue)
             {
-                return await DeleteTransferAsync(userId, transaction.TransferId.Value);
+                return await TryDeleteTransferAsync(userId, transaction.TransferId.Value);
             }
 
             transaction.Account.Balance -= transaction.Amount;
@@ -170,7 +186,12 @@ namespace MonKey.Data.Repository
                 .ToArrayAsync();
         }
 
-        public async Task<bool> CreateTransferAsync(Guid userId, Transaction sourceTransaction, Transaction destinationTransaction)
+        public Task<bool> CreateTransferAsync(Guid userId, Transaction sourceTransaction, Transaction destinationTransaction)
+        {
+            return RetryOnConflictAsync(() => TryCreateTransferAsync(userId, sourceTransaction, destinationTransaction));
+        }
+
+        private async Task<bool> TryCreateTransferAsync(Guid userId, Transaction sourceTransaction, Transaction destinationTransaction)
         {
             if (sourceTransaction.AccountId == destinationTransaction.AccountId)
             {
@@ -189,14 +210,22 @@ namespace MonKey.Data.Repository
                 return false;
             }
 
-            accounts.Single(account => account.Id == sourceTransaction.AccountId).Balance += sourceTransaction.Amount;
-            accounts.Single(account => account.Id == destinationTransaction.AccountId).Balance += destinationTransaction.Amount;
+            // Set the accounts explicitly: on a retry the legs still point to the outdated ones.
+            sourceTransaction.Account = accounts.Single(account => account.Id == sourceTransaction.AccountId);
+            destinationTransaction.Account = accounts.Single(account => account.Id == destinationTransaction.AccountId);
+            sourceTransaction.Account.Balance += sourceTransaction.Amount;
+            destinationTransaction.Account.Balance += destinationTransaction.Amount;
             await DbContext.Transactions.AddRangeAsync(sourceTransaction, destinationTransaction);
 
             return await SaveChangesAsync() > 0;
         }
 
-        public async Task<bool> UpdateTransferAsync(Guid userId, Guid transferId, Transaction sourceTransaction, Transaction destinationTransaction)
+        public Task<bool> UpdateTransferAsync(Guid userId, Guid transferId, Transaction sourceTransaction, Transaction destinationTransaction)
+        {
+            return RetryOnConflictAsync(() => TryUpdateTransferAsync(userId, transferId, sourceTransaction, destinationTransaction));
+        }
+
+        private async Task<bool> TryUpdateTransferAsync(Guid userId, Guid transferId, Transaction sourceTransaction, Transaction destinationTransaction)
         {
             List<Transaction> existingTransactions = await DbContext.Transactions
                 .Include(transaction => transaction.Account)
@@ -239,7 +268,12 @@ namespace MonKey.Data.Repository
             return await SaveChangesAsync() > 0;
         }
 
-        public async Task<bool> DeleteTransferAsync(Guid userId, Guid transferId)
+        public Task<bool> DeleteTransferAsync(Guid userId, Guid transferId)
+        {
+            return RetryOnConflictAsync(() => TryDeleteTransferAsync(userId, transferId));
+        }
+
+        private async Task<bool> TryDeleteTransferAsync(Guid userId, Guid transferId)
         {
             List<Transaction> transactions = await DbContext.Transactions
                 .Include(transaction => transaction.Account)

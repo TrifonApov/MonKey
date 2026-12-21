@@ -40,6 +40,12 @@
 
         public ApplicationUser Owner { get; set; } = null!;
 
+        // SQL Server changes this on every update of the row. EF Core checks it when saving, so a
+        // balance calculated from outdated data is rejected (and retried) instead of saved.
+        [Comment("Row version, detects simultaneous updates of the account")]
+        [Timestamp]
+        public byte[] RowVersion { get; set; } = null!;
+
         [Comment("All account's transaction ")]
         public ICollection<Transaction> Transactions { get; set; } 
             = new List<Transaction>();
