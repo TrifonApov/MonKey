@@ -210,6 +210,13 @@ namespace MonKey.Data.Migrations
                         .HasColumnType("uniqueidentifier")
                         .HasComment("Account Owner's ID");
 
+                    b.Property<byte[]>("RowVersion")
+                        .IsConcurrencyToken()
+                        .IsRequired()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("rowversion")
+                        .HasComment("Row version, detects simultaneous updates of the account");
+
                     b.HasKey("Id");
 
                     b.HasIndex("CurrencyId");

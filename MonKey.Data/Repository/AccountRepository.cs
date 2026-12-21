@@ -33,7 +33,12 @@
                 .ToArrayAsync();
         }
 
-        public async Task<bool> SetArchivedAsync(Guid userId, Guid accountId, bool archived)
+        public Task<bool> SetArchivedAsync(Guid userId, Guid accountId, bool archived)
+        {
+            return RetryOnConflictAsync(() => TrySetArchivedAsync(userId, accountId, archived));
+        }
+
+        private async Task<bool> TrySetArchivedAsync(Guid userId, Guid accountId, bool archived)
         {
             Account? account = await DbContext.Accounts
                 .FirstOrDefaultAsync(a => a.Id == accountId && a.OwnerId == userId);
@@ -80,7 +85,12 @@
                 .FirstOrDefaultAsync(a => a.Id == accountId && a.OwnerId == userId);
         }
 
-        public async Task<bool> UpdateAccountDetailsAsync(Guid userId, Guid accountId, string name, string? description)
+        public Task<bool> UpdateAccountDetailsAsync(Guid userId, Guid accountId, string name, string? description)
+        {
+            return RetryOnConflictAsync(() => TryUpdateAccountDetailsAsync(userId, accountId, name, description));
+        }
+
+        private async Task<bool> TryUpdateAccountDetailsAsync(Guid userId, Guid accountId, string name, string? description)
         {
             // Archived accounts are read-only until restored.
             Account? account = await DbContext.Accounts
@@ -102,13 +112,19 @@
             return true;
         }
             
-        public async Task<bool> DeleteUserAccountAsync(Guid userId, Guid accountId)
+        public Task<bool> DeleteUserAccountAsync(Guid userId, Guid accountId)
+        {
+            return RetryOnConflictAsync(() => TryDeleteUserAccountAsync(userId, accountId));
+        }
+
+        private async Task<bool> TryDeleteUserAccountAsync(Guid userId, Guid accountId)
         {
             Account? account = await DbContext.Accounts
                 .Include(account => account.Transactions)
                 .FirstOrDefaultAsync(account => account.Id == accountId && account.OwnerId == userId);
 
-            if (account == null)
+            // Checked here, on the data being deleted: a transfer may have been added a moment ago.
+            if (account == null || account.Transactions.Any(transaction => transaction.TransferId != null))
             {
                 return false;
             }
@@ -141,7 +157,12 @@
             return await DbContext.Currencies.AnyAsync(c => c.Id == currencyId);
         }
 
-        public async Task<decimal?> AdjustBalanceAsync(Guid userId, Guid accountId, decimal actualBalance, string description, DateTime date)
+        public Task<decimal?> AdjustBalanceAsync(Guid userId, Guid accountId, decimal actualBalance, string description, DateTime date)
+        {
+            return RetryOnConflictAsync(() => TryAdjustBalanceAsync(userId, accountId, actualBalance, description, date));
+        }
+
+        private async Task<decimal?> TryAdjustBalanceAsync(Guid userId, Guid accountId, decimal actualBalance, string description, DateTime date)
         {
             Account? account = await DbContext.Accounts
                 .FirstOrDefaultAsync(a => a.Id == accountId && a.OwnerId == userId && !a.IsDeleted);

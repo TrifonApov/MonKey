@@ -158,22 +158,19 @@
             // Deleting a transfer leg would leave the other account's side behind
             // (or require changing that account), so permanent delete is only for
             // accounts without transfers. Archive is the alternative.
-            int transferCount = await accountRepository
-                .CountTransfersAsync(userId, accountId);
-
-            if (transferCount > 0)
-            {
-                throw new AccountHasTransfersException(transferCount);
-            }
-
-            // The repository looks the account up by owner, so "false" means
-            // there is no such account for this user. A failed save throws.
+            // The repository checks this together with the delete and returns "false" if the
+            // account has transfers or doesn't exist for this user. A failed save throws.
             bool deleted = await accountRepository
                 .DeleteUserAccountAsync(userId, accountId);
 
             if (!deleted)
             {
-                throw new EntityNotFoundException();
+                int transferCount = await accountRepository
+                    .CountTransfersAsync(userId, accountId);
+
+                throw transferCount > 0
+                    ? new AccountHasTransfersException(transferCount)
+                    : new EntityNotFoundException();
             }
         }
 
