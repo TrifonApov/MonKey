@@ -9,7 +9,9 @@ namespace MonKey.Data.Repository.Contracts
 
         Task<IReadOnlySet<Guid>> GetAdminIdsAsync();
 
-        /// <summary>True if the user has the Admin role right now and isn't locked by an admin.</summary>
-        Task<bool> IsActiveAdminAsync(Guid userId);
+        /// <summary>
+        /// For an admin who isn't locked: whether two-step sign-in is on. Null for everyone else.
+        /// </summary>
+        Task<bool?> GetAdminTwoFactorEnabledAsync(Guid userId);
     }
 }

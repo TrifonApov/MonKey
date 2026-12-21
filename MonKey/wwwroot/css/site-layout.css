@@ -281,3 +281,30 @@
   }
 }
 
+
+.two-factor-qr {
+  display: block;
+  width: 220px;
+  max-width: 100%;
+  height: auto;
+  margin: 12px 0;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  image-rendering: pixelated;
+}
+
+.two-factor-codes {
+  display: grid;
+  max-width: 420px;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 8px;
+  padding: 0;
+  list-style: none;
+}
+
+.two-factor-codes code,
+.two-factor-key {
+  color: var(--ink);
+  font-size: 1rem;
+  overflow-wrap: anywhere;
+}

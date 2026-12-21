@@ -1,4 +1,4 @@
-@* Replaces the built-in Identity menu, which links to pages the app doesn't support (email, 2FA, personal data). *@
+@* Replaces the built-in Identity menu, which links to pages the app doesn't support (email, personal data). *@
 @{
     string? currentPage = ViewContext.RouteData.Values["page"] as string;
     string NavClass(string page) => string.Equals(currentPage, page, StringComparison.OrdinalIgnoreCase) ? "nav-link active" : "nav-link";
@@ -6,4 +6,5 @@
 <ul class="nav nav-pills flex-column">
     <li class="nav-item"><a class="@NavClass("/Account/Manage/Index")" asp-page="./Index">Profile</a></li>
     <li class="nav-item"><a class="@NavClass("/Account/Manage/ChangePassword")" asp-page="./ChangePassword">Password</a></li>
+    <li class="nav-item"><a class="@NavClass("/Account/Manage/TwoFactorAuthentication")" asp-page="./TwoFactorAuthentication">Two-step sign-in</a></li>
 </ul>
