@@ -14,6 +14,7 @@
     <link rel="stylesheet" href="~/css/site-layout.css" asp-append-version="true" />
     <link rel="stylesheet" href="~/css/site-transactions.css" asp-append-version="true" />
     <link rel="stylesheet" href="~/css/site-errors.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/site-admin.css" asp-append-version="true" />
     <link rel="stylesheet" href="~/MonKey.styles.css" asp-append-version="true" />
 </head>
 <body>
@@ -44,6 +45,12 @@
                             <li class="nav-item">
                                 <a class="nav-link" asp-area="" asp-controller="Transaction" asp-action="Index">Transactions</a>
                             </li>
+                            @if (User.IsInRole(MonKey.GCommon.ApplicationConstants.AdminRoleName))
+                            {
+                                <li class="nav-item">
+                                    <a class="nav-link" asp-area="Admin" asp-controller="User" asp-action="Index">Admin</a>
+                                </li>
+                            }
                         }
                     </ul>
                     <partial name="_LoginPartial" />

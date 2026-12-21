@@ -7,6 +7,10 @@
         /// </summary>
         public const string DefaultDateFormat = "dd/MM/yyyy";
 
+        public const string AdminRoleName = "Admin";
+
+        public const string AdminAreaName = "Admin";
+
         public const int TransactionPeriodOffsetLimit = 3_000_000;
 
         public const string AllTimePeriod = "All Time";

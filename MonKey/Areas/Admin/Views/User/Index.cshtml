@@ -1,0 +1,130 @@
+@using static MonKey.GCommon.OutputMessages.User
+@model UserListViewModel
+
+@{
+    ViewData["Title"] = "Users";
+    var status = TempData[UserStatusTempDataKey] as string;
+    var error = TempData[UserErrorTempDataKey] as string;
+}
+
+<div class="container dashboard-page admin-page">
+    <section class="welcome-row" aria-labelledby="users-title">
+        <div>
+            <p class="eyebrow"><span class="eyebrow-mark" aria-hidden="true"></span> ADMIN</p>
+            <h1 id="users-title">Users</h1>
+            <p class="welcome-copy">Lock or unlock access to the app. Users' accounts and transactions are never shown here.</p>
+        </div>
+    </section>
+
+    @if (status != null)
+    {
+        <div class="alert alert-success" role="status">@status</div>
+    }
+
+    @if (error != null)
+    {
+        <div class="alert alert-danger" role="alert">@error</div>
+    }
+
+    <form class="admin-search" method="get" asp-area="Admin" asp-controller="User" asp-action="Index" role="search">
+        <label class="visually-hidden" for="user-search">Search by email</label>
+        <input class="form-control" type="search" id="user-search" name="search" value="@Model.Search" maxlength="256" placeholder="Search by email" />
+        <button class="btn btn-primary" type="submit">Search</button>
+        @if (!string.IsNullOrWhiteSpace(Model.Search))
+        {
+            <a class="btn btn-outline-secondary" asp-area="Admin" asp-controller="User" asp-action="Index">Clear</a>
+        }
+    </form>
+
+    <section class="admin-card" aria-label="User list">
+        <p class="admin-count">@Model.TotalCount @(Model.TotalCount == 1 ? "user" : "users")</p>
+
+        @if (Model.TotalCount == 0)
+        {
+            <p class="admin-empty">No users match this search.</p>
+        }
+        else
+        {
+            <div class="table-responsive">
+                <table class="table align-middle admin-table">
+                    <thead>
+                        <tr>
+                            <th scope="col">Email</th>
+                            <th scope="col">Status</th>
+                            <th scope="col"><span class="visually-hidden">Actions</span></th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var item in Model.Users)
+                        {
+                            <tr>
+                                <td class="admin-email">
+                                    @item.Email
+                                    @if (item.IsAdmin)
+                                    {
+                                        <span class="badge text-bg-dark">Admin</span>
+                                    }
+                                </td>
+                                <td>
+                                    @if (item.LockedOn.HasValue)
+                                    {
+                                        <span class="badge text-bg-danger">Locked</span>
+                                        <small class="text-muted">since @item.LockedOn.Value.ToString("d MMM yyyy, HH:mm")</small>
+                                    }
+                                    else if (item.IsTemporarilyLocked)
+                                    {
+                                        <span class="badge text-bg-warning">Too many wrong passwords</span>
+                                        <small class="text-muted">unlocks by itself in a few minutes</small>
+                                    }
+                                    else
+                                    {
+                                        <span class="badge text-bg-success">Active</span>
+                                    }
+                                </td>
+                                <td class="admin-actions">
+                                    @if (item.LockedOn.HasValue || item.IsTemporarilyLocked)
+                                    {
+                                        <form method="post" asp-area="Admin" asp-controller="User" asp-action="Unlock">
+                                            <input type="hidden" name="userId" value="@item.Id" />
+                                            <input type="hidden" name="search" value="@Model.Search" />
+                                            <input type="hidden" name="pageNumber" value="@Model.PageNumber" />
+                                            <button type="submit" class="btn btn-sm btn-outline-primary" aria-label="Unlock @item.Email">Unlock</button>
+                                        </form>
+                                    }
+                                    else if (!item.IsAdmin)
+                                    {
+                                        <form method="post" asp-area="Admin" asp-controller="User" asp-action="Lock" data-lock-user data-user-email="@item.Email">
+                                            <input type="hidden" name="userId" value="@item.Id" />
+                                            <input type="hidden" name="search" value="@Model.Search" />
+                                            <input type="hidden" name="pageNumber" value="@Model.PageNumber" />
+                                            <button type="submit" class="btn btn-sm btn-outline-danger" aria-label="Lock @item.Email">Lock</button>
+                                        </form>
+                                    }
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+
+        @if (Model.TotalPages > 1)
+        {
+            <nav class="admin-pages" aria-label="User list pages">
+                @if (Model.PageNumber > 1)
+                {
+                    <a class="btn btn-sm btn-outline-secondary" asp-area="Admin" asp-controller="User" asp-action="Index" asp-route-search="@Model.Search" asp-route-pageNumber="@(Model.PageNumber - 1)">← Previous</a>
+                }
+                <span>Page @Model.PageNumber of @Model.TotalPages</span>
+                @if (Model.PageNumber < Model.TotalPages)
+                {
+                    <a class="btn btn-sm btn-outline-secondary" asp-area="Admin" asp-controller="User" asp-action="Index" asp-route-search="@Model.Search" asp-route-pageNumber="@(Model.PageNumber + 1)">Next →</a>
+                }
+            </nav>
+        }
+    </section>
+</div>
+
+@section Scripts {
+    <script src="~/js/site-admin.js" asp-append-version="true"></script>
+}

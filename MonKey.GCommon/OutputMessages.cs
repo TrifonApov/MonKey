@@ -54,6 +54,12 @@
         public static class User
         {
             public const string UserNotFoundMessage = "The user with the specified ID was not found.";
+            public const string UserStatusTempDataKey = "UserStatus";
+            public const string UserErrorTempDataKey = "UserError";
+            public const string UserLockedMessage = "{0} is locked and will be signed out within a few minutes.";
+            public const string UserUnlockedMessage = "{0} is unlocked and can sign in again.";
+            public const string AdminCannotBeLockedMessage = "Admin accounts can't be locked.";
+            public const string UpdateUserFailureMessage = "Could not update the user. Please try again.";
             public const string AuthenticationUserHasNoIdentifierMessage = "The authenticated user has no identifier.";
         }
     }
