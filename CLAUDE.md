@@ -42,7 +42,7 @@ Repo: github.com/TrifonApov/MonKey
   - A used category can't be deleted (CategoryInUseException) and its type can't be changed
 - Icon – icon URLs, relative paths like /images/icons/Expenses/Books.png
 - Seed data (currencies, icons) via HasData
-- Services: AccountService, CategoryService, TransactionService
+- Services: AccountService, CategoryService, TransactionService, UserAdminService
 
 ## UI conventions
 - Account create uses a modal popup with JS; account Details, Edit and Adjust balance are separate pages
@@ -55,6 +55,8 @@ Repo: github.com/TrifonApov/MonKey
 
 ## Security
 - Identity UI: only an allowlist of built-in pages is reachable (MonKey/Infrastructure/IdentityPagesExtensions.cs): Login, Register, Logout, Lockout, AccessDenied, Manage/Index, Manage/ChangePassword; every other Identity page is 404. A newly scaffolded or re-enabled Identity page must be added there. The Manage menu is our own Manage/_ManageNav.cshtml
+- Admin area (MonKey/Areas/Admin, controllers inherit AdminController): UseHiddenAdminArea (MonKey/Infrastructure/AdminAreaExtensions.cs) answers 404 to everyone who is not an admin and checks the role in the DB on every request. The first admin is set by hand with Scripts/make-admin.sql, by user Id; never grant admin by email (emails are unverified). Admin pages must not show users' accounts, categories or transactions (the privacy page promises this). Admin actions are logged with the admin's and target's user id
+- Locking a user: ApplicationUser.LockedByAdminOn + LockoutEnd = max + new security stamp; admins can't be locked. A lock from wrong passwords uses only LockoutEnd
 - Rate limiting (MonKey/Infrastructure/RateLimitingExtensions.cs), per client IP (the host passes the real visitor IP; X-Forwarded-For is empty, no proxy): POST Login 10/min, POST Register 5/hour (50 in Development) -> 429 with Retry-After
 - Sign-in cookie: 30-day sliding "Remember me", HttpOnly, SameSite=Lax, Secure always outside Development. Security stamp re-checked every 5 min: a password change or Manage > "Sign out everywhere" signs out other devices within minutes
 - AllowedHosts: "mon-k-ey.tryasp.net;localhost" (appsettings.json), "*" in Development. A new domain/binding must be added there, or requests to it get 400
@@ -73,8 +75,9 @@ Repo: github.com/TrifonApov/MonKey
 - While the app runs in Visual Studio, bin/Debug is locked: build and run dotnet ef with `--configuration Release`
 
 ## Status / next up
-- Done: accounts CRUD, categories with types, transactions (create/edit/delete, daily/weekly/monthly/yearly views), transfers, deployment + CI/CD, "Remember me" (30-day sliding cookie), privacy page, account security review (ownership checks, validation, friendly error pages, balance adjustments, archive vs delete permanently), categories per user with a default set for new users, security headers (CSP, X-Content-Type-Options, X-Frame-Options, Referrer-Policy, Permissions-Policy) and ILogger error logging for failed saves, Serilog file logs readable on the host, security hardening (Identity page allowlist, rate limiting, sign out everywhere, cookie flags, AllowedHosts, vulnerable-package check, Dependabot), per-user time zone
-- Next: statistics pages (spending/income by account and category, with charts)
+- Done: accounts CRUD, categories with types, transactions (create/edit/delete, daily/weekly/monthly/yearly views), transfers, deployment + CI/CD, "Remember me" (30-day sliding cookie), privacy page, account security review (ownership checks, validation, friendly error pages, balance adjustments, archive vs delete permanently), categories per user with a default set for new users, security headers (CSP, X-Content-Type-Options, X-Frame-Options, Referrer-Policy, Permissions-Policy) and ILogger error logging for failed saves, Serilog file logs readable on the host, security hardening (Identity page allowlist, rate limiting, sign out everywhere, cookie flags, AllowedHosts, vulnerable-package check, Dependabot), per-user time zone, admin role with Users page (lock/unlock)
+- Next (admin): authenticator-app 2FA, required for admins and optional for others (make nobody admin on the live site before this); then a Currencies page
+- After that: statistics pages (spending/income by account and category, with charts)
 - When email is available (maybe MonsterASP premium plan): email confirmation, password reset, add those Identity pages to the allowlist
 - Open issues:
   - Cookie consent: only essential/functional cookies are used (auth, antiforgery, tz), so a banner is probably not required – confirm

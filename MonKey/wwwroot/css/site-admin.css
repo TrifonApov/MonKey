@@ -1,0 +1,44 @@
+.admin-search {
+  display: flex;
+  max-width: 560px;
+  gap: 10px;
+  margin-bottom: 18px;
+}
+
+.admin-card {
+  padding: 20px;
+  border: 1px solid var(--line);
+  border-radius: 17px;
+  background: var(--surface);
+  box-shadow: var(--shadow-card);
+}
+
+.admin-count {
+  margin-bottom: 10px;
+  font-weight: 700;
+}
+
+.admin-empty {
+  margin-bottom: 0;
+}
+
+.admin-table {
+  --bs-table-bg: transparent;
+  margin-bottom: 0;
+}
+
+.admin-email {
+  overflow-wrap: anywhere;
+}
+
+.admin-actions {
+  text-align: right;
+}
+
+.admin-pages {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  margin-top: 16px;
+}

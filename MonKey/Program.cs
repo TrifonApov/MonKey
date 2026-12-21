@@ -156,6 +156,7 @@ namespace MonKey.Web
             //TODO: app.UseCors(MvcDomainPolicyName);
 
             app.UseAuthentication();
+            app.UseHiddenAdminArea();
             app.UseAuthorization();
 
             //TODO: Add extensions in Monkey.Web.Infrastructure
@@ -165,6 +166,11 @@ namespace MonKey.Web
             app.MapStaticAssets();
 
             //TODO: Add controller routes for different areas and slug route too
+            app.MapControllerRoute(
+                    name: "areas",
+                    pattern: "{area:exists}/{controller=User}/{action=Index}/{id?}")
+                .WithStaticAssets();
+
             app.MapControllerRoute(
                     name: "default",
                     pattern: "{controller=Home}/{action=Index}/{id?}")

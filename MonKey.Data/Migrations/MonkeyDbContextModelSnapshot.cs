@@ -67,6 +67,15 @@ namespace MonKey.Data.Migrations
                         .HasFilter("[NormalizedName] IS NOT NULL");
 
                     b.ToTable("AspNetRoles", (string)null);
+
+                    b.HasData(
+                        new
+                        {
+                            Id = new Guid("5d0c1f0e-6b0a-4c57-9a55-2f1f3a7f8e21"),
+                            ConcurrencyStamp = "b7a7f3c2-3a52-4f0e-8a53-0f6f0d9b1c44",
+                            Name = "Admin",
+                            NormalizedName = "ADMIN"
+                        });
                 });
 
             modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityRoleClaim<System.Guid>", b =>
@@ -250,6 +259,10 @@ namespace MonKey.Data.Migrations
 
                     b.Property<bool>("EmailConfirmed")
                         .HasColumnType("bit");
+
+                    b.Property<DateTimeOffset?>("LockedByAdminOn")
+                        .HasColumnType("datetimeoffset")
+                        .HasComment("When an admin locked the user (null = not locked by an admin)");
 
                     b.Property<bool>("LockoutEnabled")
                         .HasColumnType("bit");
