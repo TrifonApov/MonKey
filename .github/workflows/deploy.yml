@@ -6,6 +6,10 @@ on:
   push:
     branches: [master]
 
+# The workflow only reads the code; it never needs to change the repository.
+permissions:
+  contents: read
+
 jobs:
   build:
     runs-on: windows-latest
@@ -45,7 +49,7 @@ jobs:
         env:
           ConnectionStrings__DefaultConnection: ${{ secrets.DB_CONNECTION }}
         run: |
-          dotnet tool install --global dotnet-ef
+          dotnet tool install --global dotnet-ef --version 10.0.16
           dotnet ef database update --project MonKey.Data --startup-project MonKey
 
       - name: Create production settings
@@ -58,7 +62,8 @@ jobs:
         run: dotnet publish MonKey/MonKey.csproj -c Release -o publish
 
       - name: Deploy via Web Deploy
-        uses: rasmusbuchholdt/simply-web-deploy@2.2.0
+        # Locked to a commit: this action gets the server password, and a tag can be moved to other code.
+        uses: rasmusbuchholdt/simply-web-deploy@cf9160163099a3b6b8ddf3978ed26b348221bbb8 # 2.2.0
         with:
           website-name: ${{ secrets.WEBSITE_NAME }}
           server-computer-name: ${{ secrets.SERVER_COMPUTER_NAME }}

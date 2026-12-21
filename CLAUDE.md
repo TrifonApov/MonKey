@@ -58,10 +58,11 @@ Repo: github.com/TrifonApov/MonKey
 - Rate limiting (MonKey/Infrastructure/RateLimitingExtensions.cs), per client IP (the host passes the real visitor IP; X-Forwarded-For is empty, no proxy): POST Login 10/min, POST Register 5/hour (50 in Development) -> 429 with Retry-After
 - Sign-in cookie: 30-day sliding "Remember me", HttpOnly, SameSite=Lax, Secure always outside Development. Security stamp re-checked every 5 min: a password change or Manage > "Sign out everywhere" signs out other devices within minutes
 - AllowedHosts: "mon-k-ey.tryasp.net;localhost" (appsettings.json), "*" in Development. A new domain/binding must be added there, or requests to it get 400
-- CI build fails on vulnerable NuGet packages (`dotnet list package --vulnerable --include-transitive`); Dependabot (.github/dependabot.yml) opens weekly update PRs, major versions ignored
+- CI build fails on vulnerable NuGet packages (`dotnet list package --vulnerable --include-transitive`); third-party GitHub Actions are locked to a commit SHA with the version in a comment; Dependabot (.github/dependabot.yml) opens weekly update PRs, major versions ignored
 
 ## Environments & deployment
 - Connection strings in user secrets: DefaultConnection (local), MonsterASPNet (hosted)
+- Hosted DB connections always use Encrypt=True without TrustServerCertificate (the server has a valid certificate); same for the DB_CONNECTION GitHub secret. Its password must be letters and digits only (the deploy script puts it in a PowerShell string)
 - Hosting: MonsterASP.NET free plan, hosted MSSQL
 - Workflow: feature branch -> PR -> merge to master -> GitHub Actions auto-deploys via Web Deploy and runs `dotnet ef database update` on the hosted DB
 - Take a hosted DB backup before merging a migration that changes data
