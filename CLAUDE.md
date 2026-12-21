@@ -28,7 +28,9 @@ Repo: github.com/TrifonApov/MonKey
   - Archive (the IsDeleted column = "archived"): hidden from account lists, pickers and totals; read-only (no edit, adjust, or changes to its transactions/transfers); history stays; can be restored
   - Delete permanently removes the account and its own transactions, but is blocked while the account has transfers (deleting a leg would change the other account) – archive instead
   - Names are unique per user including archived accounts; the name-taken error tells the user to restore the archived one
-- Currency – Guid Id, Name, Code
+- Currency – Guid Id, Name (3-40 characters), Code (3 letters, unique, never changes after it's added)
+  - Managed by admins on Admin > Currencies: add, rename, delete. A currency used by any account (archived too) can't be deleted; the Account FK is Restrict. The page shows only "In use" / "Not used", never which or how many accounts
+  - The HasData seed is only the starting set: don't add currencies there (an admin may already have added the same code), use the page
 - Transaction – single entity with Type enum: Income, Outcome, Transfer, Adjustment (no subclasses)
   - Amount is signed (DB check constraints: Income > 0, Outcome < 0, never 0)
   - Income/Outcome are always in the account's currency and have a category
@@ -42,7 +44,7 @@ Repo: github.com/TrifonApov/MonKey
   - A used category can't be deleted (CategoryInUseException) and its type can't be changed
 - Icon – icon URLs, relative paths like /images/icons/Expenses/Books.png
 - Seed data (currencies, icons) via HasData
-- Services: AccountService, CategoryService, TransactionService, UserAdminService
+- Services: AccountService, CategoryService, TransactionService, UserAdminService, CurrencyAdminService
 
 ## UI conventions
 - Account create uses a modal popup with JS; account Details, Edit and Adjust balance are separate pages
@@ -59,7 +61,7 @@ Repo: github.com/TrifonApov/MonKey
 - Two-step sign-in (authenticator app): our own pages LoginWith2fa, LoginWithRecoveryCode and Manage/TwoFactorAuthentication (one page: turn on, recovery codes, turn off; every change asks for the password). Optional for users; required for admins: the admin area redirects to the setup page until it is on, and admins can't turn it off. The QR code is drawn on the server (QRCoder), never by an outside service. Lost phone and recovery codes: Scripts/reset-two-factor.sql
 - Identity's TwoFactorRecoveryCodeSignInAsync does not check the lockout: LoginWithRecoveryCode checks it itself; keep that
 - asp-validation-summary: use "ModelOnly"; "All" renders an inline style that the CSP blocks
-- Scripts/make-admin.sql is gitignored on purpose (exists only locally)
+- Scripts/make-admin.sql is in git with a placeholder Id: never commit it with a real user Id
 - Locking a user: ApplicationUser.LockedByAdminOn + LockoutEnd = max + new security stamp; admins can't be locked. A lock from wrong passwords uses only LockoutEnd
 - Rate limiting (MonKey/Infrastructure/RateLimitingExtensions.cs), per client IP (the host passes the real visitor IP; X-Forwarded-For is empty, no proxy): POST Login 10/min, the 2FA code and recovery code pages 10/min together, POST Register 5/hour (50 in Development) -> 429 with Retry-After
 - Sign-in cookie: 30-day sliding "Remember me", HttpOnly, SameSite=Lax, Secure always outside Development. Security stamp re-checked every 5 min: a password change or Manage > "Sign out everywhere" signs out other devices within minutes
@@ -79,9 +81,8 @@ Repo: github.com/TrifonApov/MonKey
 - While the app runs in Visual Studio, bin/Debug is locked: build and run dotnet ef with `--configuration Release`
 
 ## Status / next up
-- Done: accounts CRUD, categories with types, transactions (create/edit/delete, daily/weekly/monthly/yearly views), transfers, deployment + CI/CD, "Remember me" (30-day sliding cookie), privacy page, account security review (ownership checks, validation, friendly error pages, balance adjustments, archive vs delete permanently), categories per user with a default set for new users, security headers (CSP, X-Content-Type-Options, X-Frame-Options, Referrer-Policy, Permissions-Policy) and ILogger error logging for failed saves, Serilog file logs readable on the host, security hardening (Identity page allowlist, rate limiting, sign out everywhere, cookie flags, AllowedHosts, vulnerable-package check, Dependabot), per-user time zone, admin role with Users page (lock/unlock), two-step sign-in
-- Next (admin): Currencies page (add, rename, delete unused)
-- After that: statistics pages (spending/income by account and category, with charts)
+- Done: accounts CRUD, categories with types, transactions (create/edit/delete, daily/weekly/monthly/yearly views), transfers, deployment + CI/CD, "Remember me" (30-day sliding cookie), privacy page, account security review (ownership checks, validation, friendly error pages, balance adjustments, archive vs delete permanently), categories per user with a default set for new users, security headers (CSP, X-Content-Type-Options, X-Frame-Options, Referrer-Policy, Permissions-Policy) and ILogger error logging for failed saves, Serilog file logs readable on the host, security hardening (Identity page allowlist, rate limiting, sign out everywhere, cookie flags, AllowedHosts, vulnerable-package check, Dependabot), per-user time zone, admin role with Users page (lock/unlock), two-step sign-in, admin Currencies page
+- Next: statistics pages (spending/income by account and category, with charts)
 - When email is available (maybe MonsterASP premium plan): email confirmation, password reset, add those Identity pages to the allowlist
 - Open issues:
   - Cookie consent: only essential/functional cookies are used (auth, antiforgery, tz), so a banner is probably not required – confirm

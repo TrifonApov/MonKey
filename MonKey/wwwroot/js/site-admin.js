@@ -17,3 +17,20 @@ document.addEventListener('submit', (event) => {
     danger: true
   });
 });
+
+// Admin > Currencies: ask for confirmation before deleting an unused currency.
+document.addEventListener('submit', (event) => {
+  if (!(event.target instanceof HTMLFormElement) || !event.target.matches('[data-delete-currency]')) {
+    return;
+  }
+
+  const code = event.target.dataset.currencyCode || 'this currency';
+
+  confirmThenSubmit(event, {
+    title: `Delete ${code}?`,
+    paragraphs: ['No account uses it. Users will no longer be able to choose it for a new account.'],
+    checkboxLabel: `I understand that ${code} will be deleted.`,
+    confirmText: 'Delete currency',
+    danger: true
+  });
+});

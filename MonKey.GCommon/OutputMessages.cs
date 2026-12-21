@@ -35,6 +35,23 @@
             public const string IconNotAvailableMessage = "Select an available icon.";
         }
 
+        public static class Currency
+        {
+            public const string CurrencyStatusTempDataKey = "CurrencyStatus";
+            public const string CurrencyErrorTempDataKey = "CurrencyError";
+            public const string CurrencyAddedMessage = "{0} is added. Users can choose it for new accounts.";
+            public const string CurrencyRenamedMessage = "The currency is now named {0}.";
+            public const string CurrencyDeletedMessage = "{0} is deleted.";
+            public const string CurrencyNotFoundMessage = "The currency with the specified ID was not found.";
+            public const string CurrencyCodeTakenMessage = "There is already a currency with this code.";
+            public const string CurrencyNameTakenMessage = "There is already a currency with this name.";
+            public const string CurrencyNameLengthMessage = "The name must be between {0} and {1} characters.";
+            public const string CurrencyInUseMessage = "This currency is used by at least one account, so it can't be deleted.";
+            public const string CreateCurrencyFailureMessage = "Could not add the currency. Please try again.";
+            public const string RenameCurrencyFailureMessage = "Could not rename the currency. Please try again.";
+            public const string DeleteCurrencyFailureMessage = "Could not delete the currency. An account may have just started using it.";
+        }
+
         public static class Transaction
         {
             public const string CreateTransactionFailureMessage = "An error occurred while creating the transaction. Please try again in a few minutes.";

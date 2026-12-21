@@ -1,0 +1,106 @@
+@using static MonKey.Data.Common.EntityValidation.Currency
+@using static MonKey.GCommon.OutputMessages.Currency
+@model CurrencyListViewModel
+
+@{
+    ViewData["Title"] = "Currencies";
+    var status = TempData[CurrencyStatusTempDataKey] as string;
+    var error = TempData[CurrencyErrorTempDataKey] as string;
+}
+
+<div class="container dashboard-page admin-page">
+    <section class="welcome-row" aria-labelledby="currencies-title">
+        <div>
+            <p class="eyebrow"><span class="eyebrow-mark" aria-hidden="true"></span> ADMIN</p>
+            <h1 id="currencies-title">Currencies</h1>
+            <p class="welcome-copy">The currencies users can choose for a new account. A currency that is in use can be renamed but not deleted.</p>
+        </div>
+    </section>
+
+    <partial name="_AdminNav" />
+
+    @if (status != null)
+    {
+        <div class="alert alert-success" role="status">@status</div>
+    }
+
+    @if (error != null)
+    {
+        <div class="alert alert-danger" role="alert">@error</div>
+    }
+
+    <section class="admin-card admin-add" aria-labelledby="add-currency-title">
+        <h2 id="add-currency-title" class="h5">Add a currency</h2>
+        <form method="post" asp-area="Admin" asp-controller="Currency" asp-action="Add">
+            <div asp-validation-summary="ModelOnly" class="text-danger"></div>
+            <div class="admin-add-fields">
+                <div class="admin-add-name">
+                    <label class="form-label" asp-for="NewCurrency.Name">Name</label>
+                    <input class="form-control" asp-for="NewCurrency.Name" placeholder="Swiss Franc" autocomplete="off" />
+                    <span class="text-danger" asp-validation-for="NewCurrency.Name"></span>
+                </div>
+                <div class="admin-add-code">
+                    <label class="form-label" asp-for="NewCurrency.Code">Code</label>
+                    <input class="form-control admin-code" asp-for="NewCurrency.Code" maxlength="@FixedCurrencyCodeLength" placeholder="CHF" autocomplete="off" />
+                    <span class="text-danger" asp-validation-for="NewCurrency.Code"></span>
+                </div>
+            </div>
+            <p class="form-text">The code can't be changed later, so check it before adding.</p>
+            <button class="btn btn-primary" type="submit">Add currency</button>
+        </form>
+    </section>
+
+    <section class="admin-card" aria-label="Currency list">
+        <div class="table-responsive">
+            <table class="table align-middle admin-table">
+                <thead>
+                    <tr>
+                        <th scope="col">Code</th>
+                        <th scope="col">Name</th>
+                        <th scope="col">Status</th>
+                        <th scope="col"><span class="visually-hidden">Actions</span></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var item in Model.Currencies)
+                    {
+                        <tr>
+                            <td><strong>@item.Code</strong></td>
+                            <td>
+                                <form class="admin-rename" method="post" asp-area="Admin" asp-controller="Currency" asp-action="Rename">
+                                    <input type="hidden" name="currencyId" value="@item.Id" />
+                                    <input class="form-control form-control-sm" type="text" name="name" value="@item.Name" required minlength="@CurrencyNameMinLength" maxlength="@CurrencyNameMaxLength" autocomplete="off" aria-label="Name of @item.Code" />
+                                    <button type="submit" class="btn btn-sm btn-outline-primary" aria-label="Rename @item.Code">Rename</button>
+                                </form>
+                            </td>
+                            <td>
+                                @if (item.IsInUse)
+                                {
+                                    <span class="badge text-bg-success">In use</span>
+                                }
+                                else
+                                {
+                                    <span class="badge text-bg-secondary">Not used</span>
+                                }
+                            </td>
+                            <td class="admin-actions">
+                                @if (!item.IsInUse)
+                                {
+                                    <form method="post" asp-area="Admin" asp-controller="Currency" asp-action="Delete" data-delete-currency data-currency-code="@item.Code">
+                                        <input type="hidden" name="currencyId" value="@item.Id" />
+                                        <button type="submit" class="btn btn-sm btn-outline-danger" aria-label="Delete @item.Code">Delete</button>
+                                    </form>
+                                }
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </section>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+    <script src="~/js/site-admin.js" asp-append-version="true"></script>
+}
