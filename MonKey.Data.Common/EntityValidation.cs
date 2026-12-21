@@ -31,7 +31,7 @@
         public static class Currency
         {
             public const int CurrencyNameMinLength = 3;
-            public const int CurrencyNameMaxLength = 15;
+            public const int CurrencyNameMaxLength = 40;
             public const int FixedCurrencyCodeLength = 3;
         }
     }

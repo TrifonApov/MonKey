@@ -1,0 +1,8 @@
+@{
+    var currentController = ViewContext.RouteData.Values["controller"] as string;
+}
+
+<nav class="admin-nav" aria-label="Admin pages">
+    <a class="btn btn-sm @(currentController == "User" ? "btn-primary" : "btn-outline-secondary")" aria-current="@(currentController == "User" ? "page" : null)" asp-area="Admin" asp-controller="User" asp-action="Index">Users</a>
+    <a class="btn btn-sm @(currentController == "Currency" ? "btn-primary" : "btn-outline-secondary")" aria-current="@(currentController == "Currency" ? "page" : null)" asp-area="Admin" asp-controller="Currency" asp-action="Index">Currencies</a>
+</nav>

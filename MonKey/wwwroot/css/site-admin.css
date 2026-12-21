@@ -42,3 +42,39 @@
   gap: 14px;
   margin-top: 16px;
 }
+
+.admin-nav {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 18px;
+}
+
+.admin-add {
+  margin-bottom: 18px;
+}
+
+.admin-add-fields {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px;
+}
+
+.admin-add-name {
+  flex: 1 1 240px;
+  max-width: 360px;
+}
+
+.admin-add-code {
+  flex: 0 1 180px;
+}
+
+.admin-code:not(:placeholder-shown) {
+  text-transform: uppercase;
+}
+
+.admin-rename {
+  display: flex;
+  min-width: 260px;
+  max-width: 420px;
+  gap: 8px;
+}

@@ -368,8 +368,8 @@ namespace MonKey.Data.Migrations
 
                     b.Property<string>("Name")
                         .IsRequired()
-                        .HasMaxLength(15)
-                        .HasColumnType("nvarchar(15)")
+                        .HasMaxLength(40)
+                        .HasColumnType("nvarchar(40)")
                         .HasComment("Currency's Name");
 
                     b.HasKey("Id");
@@ -974,7 +974,7 @@ namespace MonKey.Data.Migrations
                     b.HasOne("MonKey.Data.Models.Currency", "Currency")
                         .WithMany()
                         .HasForeignKey("CurrencyId")
-                        .OnDelete(DeleteBehavior.Cascade)
+                        .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
                     b.HasOne("MonKey.Data.Models.ApplicationUser", "Owner")
