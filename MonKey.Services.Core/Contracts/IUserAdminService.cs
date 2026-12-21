@@ -7,7 +7,7 @@ namespace MonKey.Services.Core.Contracts
         Task<(IReadOnlyList<AdminUserDto> Users, int TotalCount)> SearchUsersAsync(string? email, int pageNumber, int pageSize);
 
         /// <summary>Checked in the database, so a removed role stops working immediately.</summary>
-        Task<bool> IsActiveAdminAsync(Guid userId);
+        Task<AdminAccess> GetAdminAccessAsync(Guid userId);
 
         /// <summary>Locks the user until an admin unlocks them. Returns their email.</summary>
         Task<string> LockUserAsync(Guid adminId, Guid userId);

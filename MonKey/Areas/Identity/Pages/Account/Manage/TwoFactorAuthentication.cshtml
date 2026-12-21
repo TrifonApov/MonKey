@@ -1,0 +1,134 @@
+@page
+@model MonKey.Web.Areas.Identity.Pages.Account.Manage.TwoFactorAuthenticationModel
+@{
+    ViewData["Title"] = "Two-step sign-in";
+}
+
+<div class="container py-5">
+    <div class="row justify-content-center">
+        <div class="col-12 col-lg-8">
+            <div class="mb-4">
+                <p class="text-uppercase small fw-bold text-muted mb-2">Your account</p>
+                <h1 class="h3 mb-2">Two-step sign-in</h1>
+                <p class="text-muted mb-0">After your password, you also enter a 6-digit code from an app on your phone. A stolen password alone is then not enough to sign in.</p>
+            </div>
+
+            @if (Model.StatusMessage is not null)
+            {
+                <div class="alert alert-success" role="status">@Model.StatusMessage</div>
+            }
+
+            @if (Model.IsAdmin && !Model.IsEnabled)
+            {
+                <div class="alert alert-warning" role="status">You are an admin. Turn on two-step sign-in to open the admin pages.</div>
+            }
+
+            <div asp-validation-summary="ModelOnly" class="text-danger mb-3" role="alert"></div>
+
+            @if (Model.RecoveryCodes is not null)
+            {
+                <div class="card border-0 shadow-sm mb-4">
+                    <div class="card-body p-4 p-md-5">
+                        <h2 class="h5 mb-2">Save your recovery codes</h2>
+                        <p>If you lose your phone, these codes are the only way to sign in. Each one works once. Save them in a safe place that is not on your phone, for example a password manager or on paper.</p>
+                        <div class="alert alert-warning" role="alert">You won't see these codes again after you leave this page. Any older codes no longer work.</div>
+                        <ul class="two-factor-codes mb-0">
+                            @foreach (string recoveryCode in Model.RecoveryCodes)
+                            {
+                                <li><code>@recoveryCode</code></li>
+                            }
+                        </ul>
+                    </div>
+                </div>
+            }
+
+            @if (Model.IsEnabled)
+            {
+                <div class="card border-0 shadow-sm">
+                    <div class="card-body p-4 p-md-5">
+                        <h2 class="h5 mb-2">Two-step sign-in is on <span class="badge text-bg-success">On</span></h2>
+                        <p class="text-muted mb-0">Recovery codes left: <strong>@Model.RecoveryCodesLeft</strong></p>
+                    </div>
+                </div>
+
+                <div class="card border-0 shadow-sm mt-4">
+                    <div class="card-body p-4 p-md-5">
+                        <h2 class="h5 mb-2">New recovery codes</h2>
+                        <p class="text-muted">Create new codes if you lost the old ones or have only a few left. The old ones stop working.</p>
+                        <form method="post" asp-page-handler="RecoveryCodes">
+                            <div class="mb-3">
+                            <label class="form-label" for="recovery-password">Your password</label>
+                            <input class="form-control" type="password" id="recovery-password" name="password" autocomplete="current-password" required />
+                            </div>
+                            <button type="submit" class="btn btn-outline-primary">Create new codes</button>
+                        </form>
+                    </div>
+                </div>
+
+                <div class="card border-0 shadow-sm mt-4">
+                    <div class="card-body p-4 p-md-5">
+                        <h2 class="h5 mb-2">Turn off</h2>
+                        @if (Model.IsAdmin)
+                        {
+                            <p class="text-muted mb-0">Admins can't turn off two-step sign-in.</p>
+                        }
+                        else
+                        {
+                            <p class="text-muted">You will sign in with only your password. To use a new phone, turn it off and on again.</p>
+                            <form method="post" asp-page-handler="Disable">
+                                <div class="mb-3">
+                            <label class="form-label" for="disable-password">Your password</label>
+                            <input class="form-control" type="password" id="disable-password" name="password" autocomplete="current-password" required />
+                                </div>
+                                <button type="submit" class="btn btn-outline-danger">Turn off two-step sign-in</button>
+                            </form>
+                        }
+                    </div>
+                </div>
+            }
+            else if (Model.IsConfirming)
+            {
+                <div class="card border-0 shadow-sm">
+                    <div class="card-body p-4 p-md-5">
+                        @if (Model.QrCodeImage is not null)
+                        {
+                            <h2 class="h5 mb-2">1. Scan this code</h2>
+                            <p class="mb-0">Open an authenticator app on your phone (Google Authenticator, Microsoft Authenticator or similar), add an account and scan:</p>
+                            <img class="two-factor-qr" src="@Model.QrCodeImage" alt="QR code for your authenticator app" />
+                            <p>Can't scan it? Type this key in the app: <code class="two-factor-key">@Model.SharedKey</code></p>
+                            <h2 class="h5 mb-2">2. Enter the code from the app</h2>
+                        }
+                        else
+                        {
+                            <h2 class="h5 mb-2">Enter the code from the app</h2>
+                        }
+                        <form method="post" asp-page-handler="Enable">
+                            <div class="mb-3">
+                                <label class="form-label" for="two-factor-code">6-digit code</label>
+                                <input class="form-control" id="two-factor-code" name="code" autocomplete="one-time-code" inputmode="numeric" maxlength="10" required />
+                            </div>
+                            <button type="submit" class="btn btn-primary">Turn on</button>
+                            <a class="btn btn-outline-secondary" asp-page="./TwoFactorAuthentication">Start over</a>
+                        </form>
+                    </div>
+                </div>
+            }
+            else
+            {
+                <div class="card border-0 shadow-sm">
+                    <div class="card-body p-4 p-md-5">
+                        <h2 class="h5 mb-2">Turn on</h2>
+                        <p class="text-muted">You need an authenticator app on your phone, for example Google Authenticator or Microsoft Authenticator.</p>
+                        <form method="post" asp-page-handler="Start">
+                            <div class="mb-3">
+                            <label class="form-label" for="start-password">Your password</label>
+                            <input class="form-control" type="password" id="start-password" name="password" autocomplete="current-password" required />
+                            </div>
+                            <button type="submit" class="btn btn-primary">Continue</button>
+                        </form>
+                    </div>
+                </div>
+            }
+        </div>
+    </div>
+</div>

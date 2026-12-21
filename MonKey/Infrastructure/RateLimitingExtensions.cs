@@ -6,6 +6,8 @@ namespace MonKey.Web.Infrastructure
     public static class RateLimitingExtensions
     {
         private const string LoginPath = "/Identity/Account/Login";
+        private const string TwoFactorPath = "/Identity/Account/LoginWith2fa";
+        private const string RecoveryCodePath = "/Identity/Account/LoginWithRecoveryCode";
         private const string RegisterPath = "/Identity/Account/Register";
 
         /// <summary>
@@ -44,6 +46,17 @@ namespace MonKey.Web.Infrastructure
                     if (path.Equals(LoginPath, StringComparison.OrdinalIgnoreCase))
                     {
                         return RateLimitPartition.GetFixedWindowLimiter("login:" + ip, _ => new FixedWindowRateLimiterOptions
+                        {
+                            PermitLimit = 10,
+                            Window = TimeSpan.FromMinutes(1),
+                            QueueLimit = 0,
+                        });
+                    }
+
+                    if (path.Equals(TwoFactorPath, StringComparison.OrdinalIgnoreCase)
+                        || path.Equals(RecoveryCodePath, StringComparison.OrdinalIgnoreCase))
+                    {
+                        return RateLimitPartition.GetFixedWindowLimiter("2fa:" + ip, _ => new FixedWindowRateLimiterOptions
                         {
                             PermitLimit = 10,
                             Window = TimeSpan.FromMinutes(1),

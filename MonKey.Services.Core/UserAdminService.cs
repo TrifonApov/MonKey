@@ -47,9 +47,14 @@ namespace MonKey.Services.Core
             return (userDtos, totalCount);
         }
 
-        public async Task<bool> IsActiveAdminAsync(Guid userId)
+        public async Task<AdminAccess> GetAdminAccessAsync(Guid userId)
         {
-            return await userRepository.IsActiveAdminAsync(userId);
+            return await userRepository.GetAdminTwoFactorEnabledAsync(userId) switch
+            {
+                true => AdminAccess.Allowed,
+                false => AdminAccess.NeedsTwoFactor,
+                null => AdminAccess.None
+            };
         }
 
         public async Task<string> LockUserAsync(Guid adminId, Guid userId)

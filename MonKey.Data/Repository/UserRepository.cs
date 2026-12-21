@@ -47,14 +47,16 @@ namespace MonKey.Data.Repository
             return await AdminIds().ToHashSetAsync();
         }
 
-        public async Task<bool> IsActiveAdminAsync(Guid userId)
+        public async Task<bool?> GetAdminTwoFactorEnabledAsync(Guid userId)
         {
             IQueryable<Guid> adminIds = AdminIds();
 
             return await DbContext.Users
-                .AnyAsync(user => user.Id == userId
+                .Where(user => user.Id == userId
                     && user.LockedByAdminOn == null
-                    && adminIds.Contains(user.Id));
+                    && adminIds.Contains(user.Id))
+                .Select(user => (bool?)user.TwoFactorEnabled)
+                .FirstOrDefaultAsync();
         }
 
         private IQueryable<Guid> AdminIds()
